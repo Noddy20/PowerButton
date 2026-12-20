@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(projects.features.onboarding.presentation.api)
     implementation(projects.features.onboarding.domain.api)
+    implementation(projects.features.home.presentation.api)
     implementation(projects.features.actions.domain.api)
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
