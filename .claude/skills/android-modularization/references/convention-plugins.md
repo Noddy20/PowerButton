@@ -147,7 +147,6 @@ plugins {
 }
 dependencies {
     api(projects.features.home.data.api)
-    implementation(projects.core.networkClient.api)
     implementation(projects.core.storage.api)
     implementation(projects.core.multiThreading.api)
     implementation(projects.core.logger)
@@ -203,7 +202,6 @@ android {
 }
 dependencies {
     implementation(projects.core.multiThreading.implementation)
-    implementation(projects.core.networkClient.implementation)
     implementation(projects.core.storage.implementation)
     implementation(projects.features.home.data.implementation)
     implementation(projects.features.home.domain.implementation)

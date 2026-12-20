@@ -92,10 +92,6 @@ modules {
             mainModules("api", "implementation")
         }
 
-        parentModule("network-client") {
-            mainModules("api", "implementation")
-        }
-
         parentModule("architecture") {
             parentModule("data") { mainModules("api") }
             parentModule("domain") { mainModules("api") }
