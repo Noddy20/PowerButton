@@ -24,8 +24,8 @@ class ServiceSessionTest {
     @Test
     fun disconnectIsReportedOnceForUnbindThenDestroy() {
         session.connect(service)
-        session.disconnect()
-        session.disconnect()
+        session.disconnect(service)
+        session.disconnect(service)
 
         assertNull(holder.service.value)
         assertEquals(listOf("connected", "disconnected"), listener.events)
@@ -33,9 +33,25 @@ class ServiceSessionTest {
 
     @Test
     fun disconnectWithoutConnectDoesNothing() {
-        session.disconnect()
+        session.disconnect(service)
 
         assertEquals(emptyList<String>(), listener.events)
+    }
+
+    @Test
+    fun aLateDisconnectFromAReplacedServiceKeepsTheNewOne() {
+        val replacement: AccessibilityService = mock()
+        session.connect(service)
+        session.connect(replacement)
+        session.disconnect(service)
+
+        assertSame(replacement, holder.service.value)
+        assertEquals(listOf("connected", "disconnected", "connected"), listener.events)
+
+        session.disconnect(replacement)
+
+        assertNull(holder.service.value)
+        assertEquals(listOf("connected", "disconnected", "connected", "disconnected"), listener.events)
     }
 
     @Test

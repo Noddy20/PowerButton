@@ -1,6 +1,7 @@
 package com.feature.actions.data.globalaction
 
 import android.accessibilityservice.AccessibilityService
+import android.util.Log
 import com.feature.actions.data.service.AccessibilityServiceHolder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -8,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -47,7 +49,10 @@ class GlobalActionControllerImplTest {
         whenever(service.performGlobalAction(any())).thenReturn(false)
         holder.onConnected(service)
 
-        assertEquals(GlobalActionOutcome.FAILED, controller.perform(GlobalAction.POWER_DIALOG))
+        // The refusal is logged, and android.util.Log is only a stub in JVM tests.
+        mockStatic(Log::class.java).use {
+            assertEquals(GlobalActionOutcome.FAILED, controller.perform(GlobalAction.POWER_DIALOG))
+        }
     }
 
     @Test

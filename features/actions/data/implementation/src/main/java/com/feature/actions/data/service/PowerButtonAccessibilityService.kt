@@ -22,12 +22,12 @@ internal class PowerButtonAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        session.disconnect()
+        session.disconnect(this)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        session.disconnect()
+        session.disconnect(this)
         super.onDestroy()
     }
 
