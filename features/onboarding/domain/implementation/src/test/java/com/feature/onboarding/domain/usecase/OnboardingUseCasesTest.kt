@@ -1,6 +1,7 @@
 package com.feature.onboarding.domain.usecase
 
 import com.feature.onboarding.data.repository.FakeOnboardingRepository
+import com.feature.onboarding.data.restricted.FakeRestrictedSettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
@@ -18,5 +19,15 @@ class OnboardingUseCasesTest {
         CompleteOnboardingUseCaseImpl(repository)()
 
         assertTrue(observe().first())
+    }
+
+    @Test
+    fun restrictedSettingsHelpFollowsTheRepository() {
+        val restricted = FakeRestrictedSettingsRepository(mayBlock = true)
+        val shouldOffer = ShouldOfferRestrictedSettingsHelpUseCaseImpl(restricted)
+        assertTrue(shouldOffer())
+
+        restricted.mayBlock = false
+        assertFalse(shouldOffer())
     }
 }

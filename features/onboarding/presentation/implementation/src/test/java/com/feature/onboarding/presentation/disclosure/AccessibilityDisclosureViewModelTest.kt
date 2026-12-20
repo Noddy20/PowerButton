@@ -3,6 +3,7 @@ package com.feature.onboarding.presentation.disclosure
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
 import com.feature.onboarding.domain.usecase.FakeCompleteOnboardingUseCase
+import com.feature.onboarding.domain.usecase.FakeShouldOfferRestrictedSettingsHelpUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -18,10 +19,11 @@ import org.junit.Test
 class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val completeOnboarding = FakeCompleteOnboardingUseCase()
+    private val restrictedSettingsHelp = FakeShouldOfferRestrictedSettingsHelpUseCase()
 
     private fun TestScope.viewModelWithEffects():
         Pair<AccessibilityDisclosureViewModel, List<AccessibilityDisclosureEffect>> {
-        val viewModel = AccessibilityDisclosureViewModel(serviceEnabled, completeOnboarding)
+        val viewModel = AccessibilityDisclosureViewModel(serviceEnabled, completeOnboarding, restrictedSettingsHelp)
         val effects = mutableListOf<AccessibilityDisclosureEffect>()
         backgroundScope.launch(mainCoroutineRule.testDispatcher) { viewModel.effect.toList(effects) }
         // effect has no replay, so start collecting before anything is emitted. The collector
@@ -78,5 +80,55 @@ class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
 
         assertEquals(1, completeOnboarding.calls)
         assertEquals(listOf(AccessibilityDisclosureEffect.Finished), effects)
+    }
+
+    @Test
+    fun comingBackWithoutTheServiceOpensTheRestrictedSettingsHelpOnce() = runTest(mainCoroutineRule.testDispatcher) {
+        restrictedSettingsHelp.offer = true
+        val (viewModel, _) = viewModelWithEffects()
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.Resumed)
+        runCurrent()
+        assertFalse("Resuming before consent shows nothing", viewModel.currentState.isRestrictedSettingsHelpShown)
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.Resumed)
+        runCurrent()
+        assertTrue(viewModel.currentState.showsRestrictedSettingsHelpButton)
+        assertTrue(viewModel.currentState.isRestrictedSettingsHelpShown)
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.RestrictedSettingsHelpDismissed)
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.Resumed)
+        runCurrent()
+        assertFalse("It opens by itself only once", viewModel.currentState.isRestrictedSettingsHelpShown)
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.RestrictedSettingsHelpClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isRestrictedSettingsHelpShown)
+    }
+
+    @Test
+    fun installsThatAreNotRestrictedNeverOfferTheHelp() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.Resumed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.showsRestrictedSettingsHelpButton)
+        assertFalse(viewModel.currentState.isRestrictedSettingsHelpShown)
+    }
+
+    @Test
+    fun openAppInfoClosesTheSheetAndOpensAppInfo() = runTest(mainCoroutineRule.testDispatcher) {
+        restrictedSettingsHelp.offer = true
+        val (viewModel, effects) = viewModelWithEffects()
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.RestrictedSettingsHelpClicked)
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.OpenAppInfoClicked)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isRestrictedSettingsHelpShown)
+        assertEquals(listOf(AccessibilityDisclosureEffect.OpenAppInfo), effects)
     }
 }

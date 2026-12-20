@@ -21,4 +21,13 @@
     <string name="onboarding_disclosure_not_now">Not now</string>
     <string name="onboarding_disclosure_agree">Agree and continue</string>
     <string name="onboarding_disclosure_open_settings">Open settings</string>
+
+    <string name="onboarding_restricted_help_button">Can’t turn it on?</string>
+    <string name="onboarding_restricted_help_title">Allow restricted settings</string>
+    <string name="onboarding_restricted_help_body">Android 13 and later block Accessibility for apps installed outside Google Play until you allow it. If the PowerButton switch is greyed out or says “Restricted setting”:</string>
+    <string name="onboarding_restricted_help_step_try">In Accessibility settings, tap PowerButton once, so Android shows “Restricted setting”.</string>
+    <string name="onboarding_restricted_help_step_allow">Open App info, tap ⋮ in the top corner, then Allow restricted settings.</string>
+    <string name="onboarding_restricted_help_step_turn_on">Go back to Accessibility settings and turn PowerButton on.</string>
+    <string name="onboarding_restricted_help_open_app_info">Open App info</string>
+    <string name="onboarding_restricted_help_close">Close</string>
 </resources>
