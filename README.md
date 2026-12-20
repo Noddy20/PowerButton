@@ -10,7 +10,7 @@ product/powerbutton/app/   the application module
 core/
   architecture/{data,domain,presentation}/api
   ktx/{kotlin-ktx,android-ktx}
-  logger, date-time-utils, design-system, test-utils
+  logger, date-time-utils, design-system, edition, test-utils
   multi-threading/{api,implementation}
   storage/{api,implementation}
 features/               empty, add features per project

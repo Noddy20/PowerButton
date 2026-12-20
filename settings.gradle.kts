@@ -69,6 +69,7 @@ modules {
         mainModules("logger")
         mainModules("date-time-utils")
         mainModules("design-system")
+        mainModules("edition")
 
         parentModule("multi-threading") {
             mainModules("api", "implementation")
