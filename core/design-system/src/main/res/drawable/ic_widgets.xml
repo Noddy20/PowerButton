@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma: icon/widgets in "PowerButton – App UI". Tint it at the call site. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M13 13L13 21L21 21L21 13L13 13ZM3 21L11 21L11 13L3 13L3 21ZM3 3L3 11L11 11L11 3L3 3ZM16.66 1.69L11 7.34L16.66 13L22.32 7.34L16.66 1.69Z" />
+</vector>
