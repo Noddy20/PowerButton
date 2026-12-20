@@ -1,0 +1,12 @@
+plugins {
+    alias(libs.plugins.convention.android.feature)
+    alias(libs.plugins.convention.android.screenshot)
+    alias(libs.plugins.lib.test)
+}
+
+dependencies {
+    api(projects.features.home.presentation.api)
+    implementation(projects.core.architecture.presentation.api)
+    implementation(projects.core.designSystem)
+    testImplementation(projects.core.testUtils)
+}
