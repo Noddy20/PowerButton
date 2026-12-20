@@ -28,10 +28,6 @@ class HapticFeedbackImplTest {
     }
 }
 
-private operator fun kotlinx.coroutines.CoroutineScope.plus(
-    context: kotlin.coroutines.CoroutineContext
-): kotlinx.coroutines.CoroutineScope = kotlinx.coroutines.CoroutineScope(coroutineContext + context)
-
 private class FakeHapticsSettingRepository : HapticsSettingRepository {
     override val isEnabled = MutableStateFlow(true)
 
