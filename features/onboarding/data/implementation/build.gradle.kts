@@ -7,4 +7,5 @@ plugins {
 dependencies {
     api(projects.features.onboarding.data.api)
     implementation(projects.core.storage.api)
+    testImplementation(testFixtures(projects.core.storage.api))
 }

@@ -1,7 +1,6 @@
 package com.feature.onboarding.domain.usecase
 
-import com.feature.onboarding.data.repository.OnboardingRepository
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.feature.onboarding.data.repository.FakeOnboardingRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
@@ -19,13 +18,5 @@ class OnboardingUseCasesTest {
         CompleteOnboardingUseCaseImpl(repository)()
 
         assertTrue(observe().first())
-    }
-}
-
-private class FakeOnboardingRepository : OnboardingRepository {
-    override val isCompleted = MutableStateFlow(false)
-
-    override suspend fun setCompleted() {
-        isCompleted.value = true
     }
 }
