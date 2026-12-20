@@ -45,6 +45,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # Build the test APKs before the emulator starts, so it isn't kept waiting.
+      # The app has flavours, so it has no connectedDebugAndroidTest or
+      # assembleDebugAndroidTest: those names only match the library modules.
+      # The app's tests run in playFree, whose package the example test asserts.
       - name: Build test APKs
         run: ./gradlew assembleDebug assembleDebugAndroidTest assemblePlayFreeDebugAndroidTest
 
