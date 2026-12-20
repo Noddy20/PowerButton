@@ -42,11 +42,9 @@ Never solve this by letting core depend on a feature's `data:api`.
 package com.feature.currencylist.data.repository
 
 internal class CurrencyListRemoteRepository(
-    networkClientFactory: NetworkClientFactory,
+    private val apiService: CurrencyListApiService,
     private val dispatchersProvider: DispatchersProvider,
 ) : CurrencyListRepository {
-
-    private val apiService = networkClientFactory.create(CurrencyListApiService::class.java)
 
     override fun getCurrencyList() = flow {
         emit(ResponseResult.Success(apiService.getCurrencyList()))
@@ -65,13 +63,18 @@ package com.feature.currencylist.data.di
 @InstallIn(ActivityRetainedComponent::class)
 internal object CurrencyListDataModule {
 
+    // Retrofit comes from whichever core module provides networking.
+    @Provides
+    fun providesApiService(retrofit: Retrofit): CurrencyListApiService =
+        retrofit.create(CurrencyListApiService::class.java)
+
     @Provides
     @ActivityRetainedScoped
     @Named(CurrencyListRepository.DI_NAME_REMOTE)
     fun providesRemoteRepository(
-        networkClientFactory: NetworkClientFactory,
+        apiService: CurrencyListApiService,
         dispatchersProvider: DispatchersProvider,
-    ): CurrencyListRepository = CurrencyListRemoteRepository(networkClientFactory, dispatchersProvider)
+    ): CurrencyListRepository = CurrencyListRemoteRepository(apiService, dispatchersProvider)
 }
 ```
 
