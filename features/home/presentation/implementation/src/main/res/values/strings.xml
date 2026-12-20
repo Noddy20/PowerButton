@@ -11,4 +11,7 @@
     <string name="home_service_off_body">Lock, Power menu and Screenshot need PowerButton’s Accessibility service, which is off. Volume works without it.</string>
     <string name="home_service_off_not_now">Not now</string>
     <string name="home_service_off_turn_on">Turn on</string>
+    <string name="home_pro_title">Go Pro</string>
+    <string name="home_pro_body">Floating button, Quick Settings tiles and home-screen widget — use actions without opening the app. No ads.</string>
+    <string name="home_pro_get">Get Pro</string>
 </resources>

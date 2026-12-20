@@ -21,7 +21,7 @@ internal class HomeViewModel @Inject constructor(
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
-        setState { copy(title = edition.editionName) }
+        setState { copy(title = edition.editionName, proStoreUri = edition.proStoreUri) }
         viewModelScope.launch {
             observeServiceEnabled().collect { enabled -> setState { copy(isServiceEnabled = enabled) } }
         }
@@ -41,6 +41,10 @@ internal class HomeViewModel @Inject constructor(
             }
 
             HomeEvent.ServiceOffSheetDismissed -> setState { copy(isServiceOffSheetShown = false) }
+
+            HomeEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
+                dispatchEffect { HomeEffect.OpenStore(uri) }
+            }
         }
     }
 
