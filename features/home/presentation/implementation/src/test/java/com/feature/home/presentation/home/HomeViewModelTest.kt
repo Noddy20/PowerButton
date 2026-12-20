@@ -116,6 +116,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
+        assertTrue(viewModel.currentState.hasShortcuts)
     }
 
     @Test
@@ -131,6 +132,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()
         assertEquals(free.proStoreUri, viewModel.currentState.proStoreUri)
+        assertFalse(viewModel.currentState.hasShortcuts)
 
         viewModel.dispatchEvent(HomeEvent.GetProClicked)
         runCurrent()

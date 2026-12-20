@@ -21,7 +21,13 @@ internal class HomeViewModel @Inject constructor(
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
-        setState { copy(title = edition.editionName, proStoreUri = edition.proStoreUri) }
+        setState {
+            copy(
+                title = edition.editionName,
+                proStoreUri = edition.proStoreUri,
+                hasShortcuts = edition.hasShortcuts
+            )
+        }
         viewModelScope.launch {
             observeServiceEnabled().collect { enabled -> setState { copy(isServiceEnabled = enabled) } }
         }
@@ -45,6 +51,9 @@ internal class HomeViewModel @Inject constructor(
             HomeEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
                 dispatchEffect { HomeEffect.OpenStore(uri) }
             }
+
+            // The Shortcuts section is a shell: T43, T48 and T51 connect these.
+            is HomeEvent.FloatingButtonToggled, HomeEvent.AddTilesClicked, HomeEvent.AddWidgetClicked -> Unit
         }
     }
 
