@@ -1,9 +1,11 @@
 package com.feature.actions.data.volume
 
 import android.media.AudioManager
+import android.util.Log
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
@@ -37,6 +39,9 @@ class VolumeControllerImplTest {
         whenever(audioManager.adjustSuggestedStreamVolume(any(), any(), any()))
             .doThrow(SecurityException("Not allowed to change Do Not Disturb state"))
 
-        assertFalse(controller.adjust(VolumeDirection.TOGGLE_MUTE))
+        // The refusal is logged, and android.util.Log is only a stub in JVM tests.
+        mockStatic(Log::class.java).use {
+            assertFalse(controller.adjust(VolumeDirection.TOGGLE_MUTE))
+        }
     }
 }
