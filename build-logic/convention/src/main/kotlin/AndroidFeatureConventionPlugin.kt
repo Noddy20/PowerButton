@@ -7,7 +7,8 @@ import org.gradle.api.Project
  * :features:<feature>:presentation:api or :features:<feature>:presentation:implementation.
  * Applies the module type (convention.android.library, or convention.implementation
  * which adds Hilt) and lib.compose, lib.navigation, lib.lifecycle,
- * lib.serialization and lib.coroutines.
+ * lib.serialization and lib.coroutines, plus the Compose lifecycle helpers
+ * (collectAsStateWithLifecycle, viewModel()) and, in implementations, hiltViewModel().
  */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -31,6 +32,11 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             pluginManager.apply(LifecycleLibPlugin::class.java)
             pluginManager.apply(SerializationLibPlugin::class.java)
             pluginManager.apply(CoroutinesLibPlugin::class.java)
+
+            addLibs(libConfiguration, "lifecycle-runtime-compose", "lifecycle-viewmodel-compose")
+            if (module.kind == ModuleKind.IMPLEMENTATION) {
+                addLibs("implementation", "hilt-lifecycle-viewmodel-compose")
+            }
         }
     }
 }

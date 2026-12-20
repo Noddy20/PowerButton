@@ -3,6 +3,7 @@ package com.core.testutils.base
 import androidx.annotation.CallSuper
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.core.multithreading.coroutines.DispatchersProvider
+import com.core.testutils.rule.AndroidLogRule
 import com.core.testutils.rule.MainCoroutineRule
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +21,9 @@ abstract class BaseCoroutineUnitTest {
 
     @get:Rule
     var instantExecutorRule = InstantTaskExecutorRule()
+
+    @get:Rule
+    var androidLogRule = AndroidLogRule()
 
     protected lateinit var dispatchersProvider: DispatchersProvider
 

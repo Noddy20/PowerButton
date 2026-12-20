@@ -14,6 +14,7 @@ hilt = "2.61"
 kotlinxSerialization = "1.13.0"
 coroutines = "1.11.0"
 lifecycleViewmodel = "2.11.1"
+hiltLifecycleViewmodelCompose = "1.4.0"
 material = "1.14.0"
 retrofit = "3.0.0"
 okhttp = "5.5.1"
@@ -59,6 +60,9 @@ material = { group = "com.google.android.material", name = "material", version.r
 # Lifecycle
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodel" }
+lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleViewmodel" }
+lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodel" }
+hilt-lifecycle-viewmodel-compose = { group = "androidx.hilt", name = "hilt-lifecycle-viewmodel-compose", version.ref = "hiltLifecycleViewmodelCompose" }
 
 # Network
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
