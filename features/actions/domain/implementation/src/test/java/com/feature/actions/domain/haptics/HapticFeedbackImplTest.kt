@@ -1,8 +1,7 @@
 package com.feature.actions.domain.haptics
 
-import com.feature.actions.data.haptics.HapticsSettingRepository
+import com.feature.actions.data.haptics.FakeHapticsSettingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -25,13 +24,5 @@ class HapticFeedbackImplTest {
         haptics.perform { count++ }
 
         assertEquals(2, count)
-    }
-}
-
-private class FakeHapticsSettingRepository : HapticsSettingRepository {
-    override val isEnabled = MutableStateFlow(true)
-
-    override suspend fun setEnabled(enabled: Boolean) {
-        isEnabled.value = enabled
     }
 }
