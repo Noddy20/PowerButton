@@ -4,5 +4,4 @@ plugins {
 
 dependencies {
     api(projects.features.onboarding.presentation.api)
-    implementation(projects.features.onboarding.domain.api)
 }
