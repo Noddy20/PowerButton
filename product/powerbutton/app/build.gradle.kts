@@ -78,6 +78,7 @@ listOf("record", "verify", "compare").forEach { action ->
 }
 
 dependencies {
+    implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)
 
