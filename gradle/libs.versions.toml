@@ -135,3 +135,4 @@ lib-coroutines = { id = "lib.coroutines" }
 lib-navigation = { id = "lib.navigation" }
 lib-lifecycle = { id = "lib.lifecycle" }
 lib-test = { id = "lib.test" }
+lib-testfixtures = { id = "lib.testfixtures" }

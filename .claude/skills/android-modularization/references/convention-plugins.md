@@ -37,6 +37,7 @@ In an `:api` module a `lib.*` plugin adds its libraries as `api`, so the modules
 | `lib.navigation` | Android only | navigation3-runtime and navigation3-ui |
 | `lib.lifecycle` | Android only | lifecycle-runtime-ktx and lifecycle-viewmodel-ktx |
 | `lib.test` | Android or JVM | test: junit, mockito-core, mockito-kotlin, kotlinx-coroutines-test; Android also gets core-testing, and androidTest: androidx junit and espresso-core |
+| `lib.testfixtures` | Android or JVM library | a `src/testFixtures` source set for the fakes of the module's contracts; consumers use `testImplementation(testFixtures(projects.…))` |
 
 A library that belongs to no group (DataStore, for example) stays a plain `implementation(libs.…)` line in the module. A module that only needs a group's runtime types without its setup, such as a JVM api module exposing Room entities, can also use a plain `api(libs.room)` line.
 
@@ -72,6 +73,7 @@ These plugins assume AGP 9 with its built-in Kotlin support, so they don't apply
    lib-navigation = { id = "lib.navigation" }
    lib-lifecycle = { id = "lib.lifecycle" }
    lib-test = { id = "lib.test" }
+   lib-testfixtures = { id = "lib.testfixtures" }
    ```
    `convention.android.screenshot` also needs the `roborazzi`, `roborazzi-compose`, `roborazzi-compose-preview-scanner-support`, `composable-preview-scanner`, `robolectric`, `junit` and Compose `ui-test-junit4`/`ui-test-manifest` libraries and the `roborazzi` plugin in the catalog (copy them from NNKs Project Template's `libs.versions.toml`). To leave screenshot tests out, delete `AndroidScreenshotConventionPlugin.kt`, its `register("androidScreenshot")` block and the `compileOnly(libs.roborazzi.gradlePlugin)` line from the copied build-logic, otherwise build-logic won't compile.
 5. Make sure the root `build.gradle.kts` declares every third-party plugin the conventions apply, using `apply false`: android-application, android-library, jetbrains-kotlin-jvm, kotlin-compose, dagger-hilt-android, kotlin-ksp, kotlinx-serialization, roborazzi and androidx-room. This puts them on the build's classpath, so the conventions can apply them by ID with a single version.
