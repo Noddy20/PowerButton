@@ -9,4 +9,5 @@ dependencies {
     implementation(projects.core.logger)
     implementation(projects.core.storage.api)
     testImplementation(projects.core.testUtils)
+    testImplementation(testFixtures(projects.core.storage.api))
 }

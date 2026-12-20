@@ -19,7 +19,7 @@ features/               empty, add features per project
 
 - Modules are declared with the `modules { }` DSL in `settings.gradle.kts`.
 - Every module applies one `convention.*` plugin from `build-logic`, which says what the module is: `jvm.library`, `android.library`, `implementation`, `android.feature` (feature presentation modules) or `android.application`. These set the SDK levels and derive the Android namespace from the module path: `com.core.*` for core and `com.feature.*` for features.
-- `lib.*` plugins say what a module uses, and each adds a library group with its setup: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle` and `lib.test`. In an `api` module the libraries are exposed as `api`, elsewhere they're `implementation`.
+- `lib.*` plugins say what a module uses, and each adds a library group with its setup: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle`, `lib.test` and `lib.testfixtures`. In an `api` module the libraries are exposed as `api`, elsewhere they're `implementation`.
 - Both kinds are applied type-safely from the version catalog:
   ```kotlin
   plugins {
