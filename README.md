@@ -12,7 +12,6 @@ core/
   ktx/{kotlin-ktx,android-ktx}
   logger, date-time-utils, design-system, test-utils
   multi-threading/{api,implementation}
-  network-client/{api,implementation}
   storage/{api,implementation}
 features/               empty, add features per project
 ```
@@ -28,7 +27,7 @@ features/               empty, add features per project
   }
   ```
 - The plugins also enforce the dependency rules when Gradle configures the build. Only the app may depend on `:implementation` modules, api modules depend only on api modules at the same or a lower layer, and core never depends on features.
-- Shared constants (SDK levels, Java version, base URL) live in `build-logic/convention/src/main/kotlin/ProjectConfig.kt`.
+- Shared constants (SDK levels, Java version) live in `build-logic/convention/src/main/kotlin/ProjectConfig.kt`.
 
 Use the `android-modularization` skill to add features and core modules.
 

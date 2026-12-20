@@ -25,6 +25,5 @@ dependencies {
     api(projects.core.ktx.kotlinKtx)
     implementation(projects.core.logger)
     api(libs.androidx.core.ktx)
-    implementation(projects.core.networkClient.api)
     api(platform(libs.androidx.compose.bom))
 }

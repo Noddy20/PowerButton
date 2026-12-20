@@ -6,5 +6,4 @@ plugins {
 dependencies {
     api(projects.core.multiThreading.api)
     api(projects.core.ktx.kotlinKtx)
-    api(projects.core.networkClient.api)
 }
