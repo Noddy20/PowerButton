@@ -7,4 +7,9 @@
     <string name="home_action_volume_down">Volume down</string>
     <string name="home_action_mute">Mute</string>
     <string name="home_action_screenshot">Screenshot</string>
+    <string name="home_action_failed">Couldn’t run %1$s. Try again.</string>
+    <string name="home_service_off_title">Turn on PowerButton</string>
+    <string name="home_service_off_body">Lock, Power menu and Screenshot need PowerButton’s Accessibility service, which is off. Volume works without it.</string>
+    <string name="home_service_off_not_now">Not now</string>
+    <string name="home_service_off_turn_on">Turn on</string>
 </resources>

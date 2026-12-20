@@ -2,7 +2,12 @@ package com.feature.home.presentation.home
 
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
+import com.feature.actions.domain.usecase.FakeRunActionUseCase
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,10 +17,20 @@ import org.junit.Test
 
 class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
+    private val runAction = FakeRunActionUseCase()
+
+    private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
+        val viewModel = HomeViewModel(serviceEnabled, runAction)
+        val effects = mutableListOf<HomeEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
+        runCurrent()
+        return viewModel to effects
+    }
 
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(serviceEnabled)
+        val viewModel = HomeViewModel(serviceEnabled, runAction)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -23,7 +38,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(serviceEnabled)
+        val viewModel = HomeViewModel(serviceEnabled, runAction)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -34,5 +49,58 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         serviceEnabled.isEnabled.value = false
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
+    }
+
+    @Test
+    fun tappingATileRunsItsAction() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.ActionClicked(Action.VOLUME_UP))
+        runCurrent()
+
+        assertEquals(listOf(Action.VOLUME_UP), runAction.actions)
+        assertFalse(viewModel.currentState.isServiceOffSheetShown)
+        assertEquals(emptyList<HomeEffect>(), effects)
+    }
+
+    @Test
+    fun anActionNeedingTheServiceWhileItIsOffOpensTheSheet() = runTest(mainCoroutineRule.testDispatcher) {
+        runAction.result = { ActionResult.ServiceDisabled }
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.ActionClicked(Action.LOCK))
+        runCurrent()
+        assertTrue(viewModel.currentState.isServiceOffSheetShown)
+
+        viewModel.dispatchEvent(HomeEvent.TurnOnServiceClicked)
+        runCurrent()
+        assertFalse(viewModel.currentState.isServiceOffSheetShown)
+        assertEquals(listOf(HomeEffect.OpenAccessibilityDisclosure), effects)
+    }
+
+    @Test
+    fun dismissingTheSheetClosesIt() = runTest(mainCoroutineRule.testDispatcher) {
+        runAction.result = { ActionResult.ServiceDisabled }
+        val (viewModel, effects) = viewModelWithEffects()
+        viewModel.dispatchEvent(HomeEvent.ActionClicked(Action.SCREENSHOT))
+        runCurrent()
+        assertTrue(viewModel.currentState.isServiceOffSheetShown)
+
+        viewModel.dispatchEvent(HomeEvent.ServiceOffSheetDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isServiceOffSheetShown)
+        assertEquals(emptyList<HomeEffect>(), effects)
+    }
+
+    @Test
+    fun aFailedActionIsReported() = runTest(mainCoroutineRule.testDispatcher) {
+        runAction.result = { ActionResult.Failed("no audio service") }
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.ActionClicked(Action.MUTE))
+        runCurrent()
+
+        assertEquals(listOf(HomeEffect.ShowActionFailed(Action.MUTE)), effects)
     }
 }

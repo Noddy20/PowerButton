@@ -5,22 +5,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,18 +40,53 @@ import com.feature.home.presentation.R
 private const val GRID_COLUMNS = 2
 
 @Composable
-internal fun HomeRoute(modifier: Modifier = Modifier, viewModel: HomeViewModel = hiltViewModel()) {
+internal fun HomeRoute(
+    onOpenAccessibilityDisclosure: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = hiltViewModel()
+) {
     val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onEvent = viewModel::dispatchEvent, modifier = modifier)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val currentOnOpenAccessibilityDisclosure by rememberUpdatedState(onOpenAccessibilityDisclosure)
+    LaunchedEffect(viewModel) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                HomeEffect.OpenAccessibilityDisclosure -> currentOnOpenAccessibilityDisclosure()
+
+                is HomeEffect.ShowActionFailed -> snackbarHostState.showSnackbar(
+                    resources.getString(R.string.home_action_failed, resources.getString(effect.action.labelRes))
+                )
+            }
+        }
+    }
+    HomeScreen(
+        state = state,
+        onEvent = viewModel::dispatchEvent,
+        modifier = modifier,
+        snackbarHostState = snackbarHostState
+    )
+    if (state.isServiceOffSheetShown) {
+        ServiceOffSheet(
+            onTurnOnClick = { viewModel.dispatchEvent(HomeEvent.TurnOnServiceClicked) },
+            onDismiss = { viewModel.dispatchEvent(HomeEvent.ServiceOffSheetDismissed) }
+        )
+    }
 }
 
 /** Home (03 and 04 base): the title, a hint and the action tiles in two columns. */
 @Composable
-internal fun HomeScreen(state: HomeState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxSize()) {
+internal fun HomeScreen(
+    state: HomeState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+) {
+    Scaffold(modifier = modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
             modifier = Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = Spacing.md, top = Spacing.sm, end = Spacing.md, bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd)
