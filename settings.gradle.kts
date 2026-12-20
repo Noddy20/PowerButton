@@ -69,12 +69,9 @@ modules {
         mainModules("logger")
         mainModules("date-time-utils")
         mainModules("design-system")
+        mainModules("edition")
 
         parentModule("multi-threading") {
-            mainModules("api", "implementation")
-        }
-
-        parentModule("network-client") {
             mainModules("api", "implementation")
         }
 
@@ -99,5 +96,14 @@ modules {
     //     parentModule("data") { mainModules("api", "implementation") }
     // }
     parentModule("features") {
+        parentModule("actions") {
+            parentModule("data") { mainModules("api", "implementation") }
+            parentModule("domain") { mainModules("api", "implementation") }
+        }
+        parentModule("onboarding") {
+            parentModule("data") { mainModules("api", "implementation") }
+            parentModule("domain") { mainModules("api", "implementation") }
+            parentModule("presentation") { mainModules("api", "implementation") }
+        }
     }
 }

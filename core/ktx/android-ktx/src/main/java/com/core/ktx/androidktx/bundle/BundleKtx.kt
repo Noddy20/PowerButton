@@ -5,9 +5,12 @@ import android.os.Parcelable
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.SavedStateHandle
 import com.core.logger.Logger
-import com.core.networkclient.clientfactory.json
 import java.io.Serializable
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@PublishedApi
+internal val json by lazy { Json { ignoreUnknownKeys = true } }
 
 inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String): T? =
     BundleCompat.getParcelable(this, key, T::class.java)
