@@ -46,7 +46,7 @@ jobs:
 
       # Build the test APKs before the emulator starts, so it isn't kept waiting.
       - name: Build test APKs
-        run: ./gradlew assembleDebug assembleDebugAndroidTest
+        run: ./gradlew assembleDebug assembleDebugAndroidTest assemblePlayFreeDebugAndroidTest
 
       # Third-party action, pinned to the commit of v2.38.0.
       - name: Run tests on emulator
@@ -57,7 +57,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedDebugAndroidTest --continue
+          script: ./gradlew connectedDebugAndroidTest connectedPlayFreeDebugAndroidTest --continue
 
       - name: Test summary
         if: always()
