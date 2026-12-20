@@ -99,5 +99,9 @@ modules {
     //     parentModule("data") { mainModules("api", "implementation") }
     // }
     parentModule("features") {
+        parentModule("actions") {
+            parentModule("data") { mainModules("api", "implementation") }
+            parentModule("domain") { mainModules("api", "implementation") }
+        }
     }
 }

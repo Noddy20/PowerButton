@@ -51,4 +51,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+
+    implementation(projects.core.multiThreading.implementation)
+    implementation(projects.core.storage.implementation)
+    implementation(projects.features.actions.data.implementation)
+    implementation(projects.features.actions.domain.implementation)
 }
