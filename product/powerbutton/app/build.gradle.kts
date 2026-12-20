@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.convention.android.application)
+    alias(libs.plugins.lib.hilt)
     alias(libs.plugins.lib.compose)
     alias(libs.plugins.lib.lifecycle)
     alias(libs.plugins.lib.test)
@@ -78,4 +79,5 @@ listOf("record", "verify", "compare").forEach { action ->
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(projects.core.edition)
 }
