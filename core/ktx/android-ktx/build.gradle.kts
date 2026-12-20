@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.lib.serialization)
     alias(libs.plugins.lib.lifecycle)
     alias(libs.plugins.lib.navigation)
+    alias(libs.plugins.lib.test)
 }
 
 android {
