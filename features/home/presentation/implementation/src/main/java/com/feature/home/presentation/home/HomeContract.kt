@@ -6,6 +6,7 @@ import com.core.architecture.presentation.model.ViewStateModel
 import com.feature.actions.domain.model.Action
 
 /**
+ * @property title the edition name for the top app bar: "PowerButton" or "PowerButton Pro".
  * @property actions the action tiles, in grid order. All six until the Settings "Actions shown"
  * picker (T30, T32) filters them.
  * @property isServiceEnabled whether actions that need the Accessibility service can run.
@@ -13,6 +14,7 @@ import com.feature.actions.domain.model.Action
  * after an action needed the service while it was off.
  */
 internal data class HomeState(
+    val title: String,
     val actions: List<Action> = Action.entries,
     val isServiceEnabled: Boolean = false,
     val isServiceOffSheetShown: Boolean = false
