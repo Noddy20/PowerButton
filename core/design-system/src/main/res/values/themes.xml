@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The activity theme. Compose draws the UI with PowerButtonTheme; this only sets the window. -->
+    <style name="Theme.PowerButton" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/pb_surface</item>
+    </style>
+</resources>

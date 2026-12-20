@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">PowerButton</string>
+    <string name="onboarding_welcome_body">Use your phone’s hardware buttons from the screen. Lock, power menu, volume and screenshots — no physical buttons needed.</string>
+    <string name="onboarding_welcome_feature_no_root">No root needed</string>
+    <string name="onboarding_welcome_feature_android_version">Works on Android 9 and above</string>
+    <string name="onboarding_welcome_feature_open_source">Open source (Apache-2.0)</string>
+    <string name="onboarding_welcome_get_started">Get started</string>
+</resources>

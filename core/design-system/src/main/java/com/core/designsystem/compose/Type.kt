@@ -1,157 +1,31 @@
 package com.core.designsystem.compose
 
 import androidx.compose.material3.Typography
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
-val Typography.headline5: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
+// The Figma file's "Typescale" collection (Baseline): Material 3 styles in Roboto, which is the
+// platform font, so FontFamily.Default needs no font files. Styles the designs don't use keep
+// Material's defaults.
 
-val Typography.headline6: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Medium,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
+private fun style(size: Int, lineHeight: Int, weight: FontWeight, letterSpacing: TextUnit) = TextStyle(
+    fontFamily = FontFamily.Default,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = letterSpacing
+)
 
-val Typography.headline7: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.body2: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Normal,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.2).sp
-    )
-
-val Typography.caption1: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Light,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.caption2: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Light,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.caption3: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Light,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.captionLarge: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 22.sp,
-        fontWeight = FontWeight.Light,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.button: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-// My custom added text-styles
-val Typography.title1: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.title2: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.title3: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.title4: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.title5: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val Typography.title6: TextStyle
-    @Composable get() = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        fontStyle = FontStyle.Normal,
-        letterSpacing = (0.4).sp
-    )
-
-val AppTypography: Typography
-    @Composable get() = Typography(
-        bodyLarge = TextStyle(
-            fontFamily = FontFamily.Default,
-            fontWeight = FontWeight.Normal,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-            letterSpacing = 0.5.sp
-        )
-    )
+internal val AppTypography = Typography(
+    headlineMedium = style(size = 28, lineHeight = 36, weight = FontWeight.Normal, letterSpacing = 0.sp),
+    titleLarge = style(size = 22, lineHeight = 28, weight = FontWeight.Normal, letterSpacing = 0.sp),
+    titleMedium = style(size = 16, lineHeight = 24, weight = FontWeight.Medium, letterSpacing = 0.15.sp),
+    bodyLarge = style(size = 16, lineHeight = 24, weight = FontWeight.Normal, letterSpacing = 0.5.sp),
+    bodyMedium = style(size = 14, lineHeight = 20, weight = FontWeight.Normal, letterSpacing = 0.25.sp),
+    bodySmall = style(size = 12, lineHeight = 16, weight = FontWeight.Normal, letterSpacing = 0.4.sp),
+    labelLarge = style(size = 14, lineHeight = 20, weight = FontWeight.Medium, letterSpacing = 0.1.sp),
+    labelMedium = style(size = 12, lineHeight = 16, weight = FontWeight.Medium, letterSpacing = 0.5.sp)
+)
