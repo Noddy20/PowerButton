@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 env:
-  # Kept in step with the app's applicationId by the setup-new-project script.
+  # The playFree applicationId. Until T63 adds playPaid, this workflow builds playFree only.
   APPLICATION_ID: com.nnk.powerbutton
 
 jobs:
@@ -102,14 +102,14 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease assembleRelease
+        run: ./gradlew bundlePlayFreeRelease assemblePlayFreeRelease
 
       - name: Collect outputs
         run: |
           mkdir -p dist
-          find . -path "*/build/outputs/bundle/release/*.aab" -exec cp {} dist/ \;
-          find . -path "*/build/outputs/apk/release/*.apk" -exec cp {} dist/ \;
-          find . -path "*/build/outputs/mapping/release/mapping.txt" -exec cp {} dist/ \;
+          find . -path "*/build/outputs/bundle/playFreeRelease/*.aab" -exec cp {} dist/ \;
+          find . -path "*/build/outputs/apk/playFree/release/*.apk" -exec cp {} dist/ \;
+          find . -path "*/build/outputs/mapping/playFreeRelease/mapping.txt" -exec cp {} dist/ \;
           ls -l dist
 
       - uses: actions/upload-artifact@v7

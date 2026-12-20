@@ -10,9 +10,8 @@ product/powerbutton/app/   the application module
 core/
   architecture/{data,domain,presentation}/api
   ktx/{kotlin-ktx,android-ktx}
-  logger, date-time-utils, design-system, test-utils
+  logger, date-time-utils, design-system, edition, test-utils
   multi-threading/{api,implementation}
-  network-client/{api,implementation}
   storage/{api,implementation}
 features/               empty, add features per project
 ```
@@ -28,9 +27,23 @@ features/               empty, add features per project
   }
   ```
 - The plugins also enforce the dependency rules when Gradle configures the build. Only the app may depend on `:implementation` modules, api modules depend only on api modules at the same or a lower layer, and core never depends on features.
-- Shared constants (SDK levels, Java version, base URL) live in `build-logic/convention/src/main/kotlin/ProjectConfig.kt`.
+- Shared constants (SDK levels, Java version) live in `build-logic/convention/src/main/kotlin/ProjectConfig.kt`.
 
 Use the `android-modularization` skill to add features and core modules.
+
+## Build flavours
+
+One `distribution` dimension, set in the app's `build.gradle.kts`:
+
+| Flavour | applicationId | What's in it |
+|---|---|---|
+| `playFree` | `com.nnk.powerbutton` | Ads, Firebase Analytics and Crashlytics, in-app actions only |
+| `playPaid` | `com.nnk.powerbutton.pro` | No ads, Firebase Analytics and Crashlytics, every entry point |
+| `fdroid` | `com.nnk.powerbutton` | No proprietary SDKs and no INTERNET permission, every entry point |
+
+`./gradlew assembleDebug` builds all three. Screenshot images are recorded for
+`playPaidDebug` only; `recordRoborazziDebug`, `verifyRoborazziDebug` and
+`compareRoborazziDebug` point at it in the app.
 
 ## Code checks
 
@@ -50,9 +63,9 @@ Use the `android-modularization` skill to add features and core modules.
 
 | Workflow | Runs | What it does |
 |---|---|---|
-| `ci.yml` | every push to `main` and every pull request | Validates the Gradle wrapper, then runs four parallel jobs: **ktlint**, **Android Lint**, **Unit tests** (`./gradlew test` including the screenshot tests, with a results table on the run page) and **Build debug**. Configuring the build also enforces the module rules. Failing jobs attach their HTML reports. |
+| `ci.yml` | every push to `main` and every pull request | Validates the Gradle wrapper, then runs five parallel jobs: **ktlint**, **Android Lint** (every module, plus the app in each flavour), **Unit tests** (`./gradlew test` including the screenshot tests, with a results table on the run page), **Build debug** and **F-Droid variant** (`.github/scripts/check_fdroid.sh`: no proprietary SDKs, no INTERNET). Configuring the build also enforces the module rules. Failing jobs attach their HTML reports. |
 | `record-screenshots.yml` | manually, on a branch | Re-records the screenshot reference images on the CI runner. On `main` it opens a pull request; on any other branch it commits to that branch. Needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** for the pull request. Its commits don't trigger CI, so push again or reopen the pull request to run the checks. |
-| `instrumented-tests.yml` | manually, from the Actions tab | Runs `connectedDebugAndroidTest` on an emulator; you pick the API level. Takes 10–15 minutes. |
+| `instrumented-tests.yml` | manually, from the Actions tab | Runs `connectedDebugAndroidTest` (the app in playFree) on an emulator; you pick the API level. Takes 10–15 minutes. |
 | `codeql.yml` | pushes and pull requests to `main`, weekly, manually | CodeQL security scan of the Kotlin and Java code; results appear under **Security → Code scanning**. In a private repository it needs GitHub Advanced Security, so it only runs there when the `CODEQL_ENABLED` variable is `true`. |
 | `release.yml` | version tags `v*`, manually | Signed release build, GitHub release and optional Google Play upload; see below. |
 | `claude-review.yml` | pull requests opened or marked ready; `@claude` comments | Claude reviews the pull request with inline comments, and answers `@claude` requests. Uses your Claude subscription; skips until it's set up, see below. |
