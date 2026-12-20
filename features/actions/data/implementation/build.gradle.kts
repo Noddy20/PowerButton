@@ -7,5 +7,6 @@ plugins {
 dependencies {
     api(projects.features.actions.data.api)
     implementation(projects.core.logger)
+    implementation(projects.core.storage.api)
     testImplementation(projects.core.testUtils)
 }

@@ -2,6 +2,9 @@ package com.feature.actions.data.di
 
 import android.content.Context
 import android.media.AudioManager
+import com.core.storage.preference.Preference
+import com.feature.actions.data.haptics.HapticsSettingRepository
+import com.feature.actions.data.haptics.HapticsSettingRepositoryImpl
 import com.feature.actions.data.volume.VolumeController
 import com.feature.actions.data.volume.VolumeControllerImpl
 import dagger.Module
@@ -19,4 +22,9 @@ internal object ActionsDataModule {
     @Singleton
     fun providesVolumeController(@ApplicationContext context: Context): VolumeController =
         VolumeControllerImpl(requireNotNull(context.getSystemService(AudioManager::class.java)))
+
+    @Provides
+    @Singleton
+    fun providesHapticsSettingRepository(preference: Preference): HapticsSettingRepository =
+        HapticsSettingRepositoryImpl(preference)
 }
