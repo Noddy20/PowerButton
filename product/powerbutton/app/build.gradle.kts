@@ -85,4 +85,7 @@ dependencies {
     implementation(projects.core.storage.implementation)
     implementation(projects.features.actions.data.implementation)
     implementation(projects.features.actions.domain.implementation)
+    implementation(projects.features.onboarding.data.implementation)
+    implementation(projects.features.onboarding.domain.implementation)
+    implementation(projects.features.onboarding.presentation.implementation)
 }
