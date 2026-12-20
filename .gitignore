@@ -1,0 +1,21 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+/.kotlin
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Local secrets and account config, never in git (see the TDD, "Config values and the public repository")
+secret.properties
+play.properties
+google-services.json
+
+# Release signing keys and Play service account (kept in GitHub secrets, never in git)
+*.jks
+*.keystore
+play-service-account*.json
