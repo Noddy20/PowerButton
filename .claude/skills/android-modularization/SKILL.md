@@ -16,7 +16,7 @@ This is the user's house style for structuring Android apps. Follow it exactly w
 ├── core/                        # shared, feature-agnostic modules
 │   ├── architecture/{data,domain,presentation}/api
 │   ├── <name>/                  # standalone module, e.g. logger, design-system, ktx/kotlin-ktx
-│   └── <name>/{api,implementation}   # split module, e.g. storage, network-client, multi-threading
+│   └── <name>/{api,implementation}   # split module, e.g. storage, multi-threading
 └── features/<feature-name>/
     ├── data/{api,implementation}
     ├── domain/{api,implementation}
@@ -55,7 +55,7 @@ If a requested change would break a rule, don't work around it silently. Explain
 ## Packages and namespaces
 
 - **Kotlin packages:** core modules use `com.core.<module>`, and features use `com.feature.<feature>.<layer>`. An api module and its implementation share the same package root. For example, `CurrencyListRepository` in `data:api` and `CurrencyListRemoteRepository` in `data:implementation` are both in `com.feature.currencylist.data.repository`.
-- **Path segments become package segments** in lowercase with the hyphens removed: `currency-list` → `currencylist`, and `network-client` → `networkclient`.
+- **Path segments become package segments** in lowercase with the hyphens removed: `currency-list` → `currencylist`, and `multi-threading` → `multithreading`.
 - **Android `namespace`** is derived from the module path by the convention plugin, so never set it by hand in a module. Only Android library modules have a namespace. JVM modules (`convention.jvm.library`) have none, so they never need a suffix.
   - An **Android api module** gets a `.api` suffix, because two Android library modules can't share a namespace: their generated `R` and `BuildConfig` classes would collide.
   - A **JVM api module** has no namespace, so nothing can clash with its Android implementation.
