@@ -20,5 +20,5 @@
     <string name="onboarding_disclosure_turn_off">You can turn this off anytime in Settings › Accessibility › PowerButton.</string>
     <string name="onboarding_disclosure_not_now">Not now</string>
     <string name="onboarding_disclosure_agree">Agree and continue</string>
-    <string name="onboarding_disclosure_open_settings">Open Accessibility settings</string>
+    <string name="onboarding_disclosure_open_settings">Open settings</string>
 </resources>
