@@ -1,3 +1,10 @@
 <resources>
     <string name="home_title">PowerButton</string>
+    <string name="home_hint">Tap a button to run it.</string>
+    <string name="home_action_lock">Lock</string>
+    <string name="home_action_power_menu">Power menu</string>
+    <string name="home_action_volume_up">Volume up</string>
+    <string name="home_action_volume_down">Volume down</string>
+    <string name="home_action_mute">Mute</string>
+    <string name="home_action_screenshot">Screenshot</string>
 </resources>

@@ -1,24 +1,98 @@
 package com.feature.home.presentation.home
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.designsystem.compose.PowerButtonTheme
+import com.core.designsystem.compose.Spacing
+import com.core.designsystem.compose.component.ActionTile
+import com.feature.actions.domain.model.Action
 import com.feature.home.presentation.R
 
-/** Placeholder for the home screen (03); its buttons come with the home screen task. */
+private const val GRID_COLUMNS = 2
+
 @Composable
-internal fun HomeScreen(modifier: Modifier = Modifier) {
+internal fun HomeRoute(modifier: Modifier = Modifier, viewModel: HomeViewModel = hiltViewModel()) {
+    val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
+    HomeScreen(state = state, onEvent = viewModel::dispatchEvent, modifier = modifier)
+}
+
+/** Home (03 and 04 base): the title, a hint and the action tiles in two columns. */
+@Composable
+internal fun HomeScreen(state: HomeState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxSize()) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
+        Column(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.md, top = Spacing.sm, end = Spacing.md, bottom = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.smd)
+        ) {
+            Text(
+                text = stringResource(R.string.home_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier
+                    .padding(vertical = Spacing.sm)
+                    .semantics { heading() }
+            )
+            Text(
+                text = stringResource(R.string.home_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
+        }
+    }
+}
+
+@Composable
+private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
+        actions.chunked(GRID_COLUMNS).forEach { row ->
+            // IntrinsicSize.Min keeps both tiles of a row the height of the taller one.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.smd)
+            ) {
+                row.forEach { action ->
+                    ActionTile(
+                        label = stringResource(action.labelRes),
+                        icon = action.iconRes,
+                        onClick = { onActionClick(action) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
+                // Keeps a lone last tile at column width.
+                repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -26,11 +100,25 @@ internal fun HomeScreen(modifier: Modifier = Modifier) {
 @Preview(name = "Light", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenLightPreview() {
-    PowerButtonTheme(darkTheme = false) { HomeScreen() }
+    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(), onEvent = {}) }
 }
 
 @Preview(name = "Dark", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenDarkPreview() {
-    PowerButtonTheme(darkTheme = true) { HomeScreen() }
+    PowerButtonTheme(darkTheme = true) { HomeScreen(state = HomeState(), onEvent = {}) }
+}
+
+@Preview(name = "Odd number of actions", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenOddActionsPreview() {
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(state = HomeState(actions = listOf(Action.LOCK, Action.VOLUME_UP, Action.SCREENSHOT)), onEvent = {})
+    }
+}
+
+@Preview(name = "Short screen with large font", widthDp = 360, heightDp = 560, fontScale = 1.5f)
+@Composable
+private fun HomeScreenLargeFontPreview() {
+    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(), onEvent = {}) }
 }

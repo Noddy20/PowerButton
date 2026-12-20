@@ -1,7 +1,7 @@
 package com.feature.home.presentation.di
 
 import com.core.architecture.presentation.navigation.EntryProviderInstaller
-import com.feature.home.presentation.home.HomeScreen
+import com.feature.home.presentation.home.HomeRoute as HomeScreenRoute
 import com.feature.home.presentation.navigation.HomeRoute
 import dagger.Module
 import dagger.Provides
@@ -15,6 +15,6 @@ internal object HomePresentationModule {
     @Provides
     @IntoSet
     fun providesHomeEntries(): EntryProviderInstaller = EntryProviderInstaller {
-        entry<HomeRoute> { HomeScreen() }
+        entry<HomeRoute> { HomeScreenRoute() }
     }
 }
