@@ -27,6 +27,10 @@ updates:
       # Remove this entry once ktlint 2.0 is out and ktlint is updated with it.
       - dependency-name: "io.nlopez.compose.rules:ktlint"
         versions: [">= 0.7.0"]
+      # Hilt 2.61 can't read Kotlin 2.5 metadata, and CodeQL supports Kotlin below 2.4.30.
+      # Remove this entry once both support Kotlin 2.5.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.5.0"]
 
   # Versions of the actions in .github/workflows (SHA pins are updated too).
   - package-ecosystem: github-actions
