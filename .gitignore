@@ -9,6 +9,9 @@ build/
 .externalNativeBuild
 .cxx
 local.properties
+# Local Figma copies (File > Save local copy) and figlens scratch output stay out of the public repo
+*.fig
+.figlens/exports/
 
 # Local secrets and account config, never in git (see the TDD, "Config values and the public repository")
 secret.properties

@@ -50,6 +50,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
 
     implementation(projects.core.multiThreading.implementation)

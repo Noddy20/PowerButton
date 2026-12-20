@@ -15,33 +15,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 
 // Design-system catalog. These previews are also screenshot tests
-// (convention.android.screenshot), so a change to a style shows up as an image diff.
+// (convention.android.screenshot), so a change to a token shows up as an image diff.
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun TypographyPreview() {
-    MaterialTheme(typography = AppTypography) {
+    PowerButtonTheme {
         val typography = MaterialTheme.typography
         val styles = listOf(
-            "title1" to typography.title1,
-            "title2" to typography.title2,
-            "title3" to typography.title3,
-            "title4" to typography.title4,
-            "title5" to typography.title5,
-            "title6" to typography.title6,
-            "headline5" to typography.headline5,
-            "headline6" to typography.headline6,
-            "headline7" to typography.headline7,
-            "body2" to typography.body2,
-            "button" to typography.button,
-            "captionLarge" to typography.captionLarge,
-            "caption1" to typography.caption1,
-            "caption2" to typography.caption2,
-            "caption3" to typography.caption3
+            "headlineMedium" to typography.headlineMedium,
+            "titleLarge" to typography.titleLarge,
+            "titleMedium" to typography.titleMedium,
+            "bodyLarge" to typography.bodyLarge,
+            "bodyMedium" to typography.bodyMedium,
+            "bodySmall" to typography.bodySmall,
+            "labelLarge" to typography.labelLarge,
+            "labelMedium" to typography.labelMedium
         )
         Surface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -53,17 +47,66 @@ private fun TypographyPreview() {
     }
 }
 
+@Preview(name = "Light", showBackground = true, widthDp = 360)
+@Composable
+private fun ColorSchemeLightPreview() {
+    PowerButtonTheme(darkTheme = false) { ColorSchemeSwatches() }
+}
+
+@Preview(name = "Dark", showBackground = true, widthDp = 360)
+@Composable
+private fun ColorSchemeDarkPreview() {
+    PowerButtonTheme(darkTheme = true) { ColorSchemeSwatches() }
+}
+
+@Composable
+private fun ColorSchemeSwatches() {
+    val colors = MaterialTheme.colorScheme
+    val swatches = listOf(
+        Triple("primary", colors.primary, colors.onPrimary),
+        Triple("primaryContainer", colors.primaryContainer, colors.onPrimaryContainer),
+        Triple("secondary", colors.secondary, colors.onSecondary),
+        Triple("surface", colors.surface, colors.onSurface),
+        Triple("surfaceVariant", colors.surfaceVariant, colors.onSurfaceVariant),
+        Triple("surfaceContainer", colors.surfaceContainer, colors.onSurface),
+        Triple("surfaceContainerHigh", colors.surfaceContainerHigh, colors.onSurface),
+        Triple("surfaceContainerHighest", colors.surfaceContainerHighest, colors.onSurface),
+        Triple("inverseSurface", colors.inverseSurface, colors.inverseOnSurface),
+        Triple("outline", colors.outline, colors.surface)
+    )
+    Surface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            swatches.forEach { (name, background, content) -> Swatch(name, background, content) }
+        }
+    }
+}
+
+@Composable
+private fun Swatch(name: String, background: Color, content: Color) {
+    Text(
+        text = name,
+        color = content,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background, RoundedCornerShape(BorderRadius.sm))
+            .padding(Spacing.smd)
+    )
+}
+
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SpacingPreview() {
     val sizes = listOf(
+        "xxs" to Spacing.xxs,
         "xs" to Spacing.xs,
         "sm" to Spacing.sm,
+        "smd" to Spacing.smd,
         "md" to Spacing.md,
         "lg" to Spacing.lg,
         "xl" to Spacing.xl
     )
-    MaterialTheme {
+    PowerButtonTheme {
         Surface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 sizes.forEach { (name, size) -> SpacingRow(name, size) }
