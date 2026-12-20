@@ -25,7 +25,7 @@ Extract the modules that depend on nothing else first. A typical order:
 1. `core:ktx:*` and `core:logger`
 2. `core:multi-threading`
 3. `core:architecture:*`
-4. `core:network-client` and `core:storage`
+4. `core:storage`
 5. `core:design-system`
 6. `core:test-utils`
 

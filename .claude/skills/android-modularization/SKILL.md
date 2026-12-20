@@ -16,7 +16,7 @@ This is the user's house style for structuring Android apps. Follow it exactly w
 ├── core/                        # shared, feature-agnostic modules
 │   ├── architecture/{data,domain,presentation}/api
 │   ├── <name>/                  # standalone module, e.g. logger, design-system, ktx/kotlin-ktx
-│   └── <name>/{api,implementation}   # split module, e.g. storage, network-client, multi-threading
+│   └── <name>/{api,implementation}   # split module, e.g. storage, multi-threading
 └── features/<feature-name>/
     ├── data/{api,implementation}
     ├── domain/{api,implementation}
@@ -55,7 +55,7 @@ If a requested change would break a rule, don't work around it silently. Explain
 ## Packages and namespaces
 
 - **Kotlin packages:** core modules use `com.core.<module>`, and features use `com.feature.<feature>.<layer>`. An api module and its implementation share the same package root. For example, `CurrencyListRepository` in `data:api` and `CurrencyListRemoteRepository` in `data:implementation` are both in `com.feature.currencylist.data.repository`.
-- **Path segments become package segments** in lowercase with the hyphens removed: `currency-list` → `currencylist`, and `network-client` → `networkclient`.
+- **Path segments become package segments** in lowercase with the hyphens removed: `currency-list` → `currencylist`, and `multi-threading` → `multithreading`.
 - **Android `namespace`** is derived from the module path by the convention plugin, so never set it by hand in a module. Only Android library modules have a namespace. JVM modules (`convention.jvm.library`) have none, so they never need a suffix.
   - An **Android api module** gets a `.api` suffix, because two Android library modules can't share a namespace: their generated `R` and `BuildConfig` classes would collide.
   - A **JVM api module** has no namespace, so nothing can clash with its Android implementation.
@@ -69,7 +69,7 @@ If a requested change would break a rule, don't work around it silently. Explain
 
 ## Build files
 
-Every module applies exactly one `convention.*` module type (what the module is; `convention.android.screenshot` is the one optional extra), then any `lib.*` plugins (what it uses: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle`, `lib.test`). Apply them with `alias(libs.plugins.…)`, never `id("…")`. The plugins hold the SDK levels, the Java version, the namespace, the library groups and the dependency-rule check, so don't list a library a `lib.*` plugin already adds. A module's build file should contain only its plugins and its own dependencies. A module that applies no convention plugin skips the rule check, so treat a missing plugin as a bug.
+Every module applies exactly one `convention.*` module type (what the module is; `convention.android.screenshot` is the one optional extra), then any `lib.*` plugins (what it uses: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle`, `lib.test`, `lib.testfixtures`). Apply them with `alias(libs.plugins.…)`, never `id("…")`. The plugins hold the SDK levels, the Java version, the namespace, the library groups and the dependency-rule check, so don't list a library a `lib.*` plugin already adds. A module's build file should contain only its plugins and its own dependencies. A module that applies no convention plugin skips the rule check, so treat a missing plugin as a bug.
 
 ```kotlin
 // features/<feature>/domain/implementation/build.gradle.kts

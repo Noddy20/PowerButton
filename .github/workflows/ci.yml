@@ -55,8 +55,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # `lint` checks one variant per module; the app is checked in each flavour.
       - name: lint
-        run: ./gradlew lint --continue
+        run: ./gradlew lint lintPlayFreeDebug lintPlayPaidDebug lintFdroidDebug --continue
       - name: Upload lint reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -121,3 +122,21 @@ jobs:
       # Configuring the build also enforces the module rules.
       - name: assembleDebug
         run: ./gradlew assembleDebug
+
+  fdroid-check:
+    name: F-Droid variant
+    needs: wrapper-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # No Google Play services, Firebase or UMP, and no INTERNET in the merged manifest.
+      - name: Check the fdroid variant
+        run: sh .github/scripts/check_fdroid.sh

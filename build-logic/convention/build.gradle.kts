@@ -77,5 +77,9 @@ gradlePlugin {
             id = "lib.test"
             implementationClass = "TestLibPlugin"
         }
+        register("libTestFixtures") {
+            id = "lib.testfixtures"
+            implementationClass = "TestFixturesLibPlugin"
+        }
     }
 }
