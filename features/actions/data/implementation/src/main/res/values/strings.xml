@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">PowerButton</string>
+    <string name="accessibility_service_summary">Lock, power menu and screenshot buttons</string>
+    <string name="accessibility_service_description">PowerButton uses this service only to lock the screen, open the power menu and take a screenshot when you tap those buttons. It doesn\'t read your screen, see what you type or collect any data.</string>
+</resources>
