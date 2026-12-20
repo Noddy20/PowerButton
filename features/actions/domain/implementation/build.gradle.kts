@@ -9,4 +9,5 @@ dependencies {
     implementation(projects.features.actions.data.api)
     implementation(projects.core.multiThreading.api)
     testImplementation(projects.core.testUtils)
+    testImplementation(testFixtures(projects.features.actions.data.api))
 }

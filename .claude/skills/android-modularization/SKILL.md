@@ -69,7 +69,7 @@ If a requested change would break a rule, don't work around it silently. Explain
 
 ## Build files
 
-Every module applies exactly one `convention.*` module type (what the module is; `convention.android.screenshot` is the one optional extra), then any `lib.*` plugins (what it uses: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle`, `lib.test`). Apply them with `alias(libs.plugins.…)`, never `id("…")`. The plugins hold the SDK levels, the Java version, the namespace, the library groups and the dependency-rule check, so don't list a library a `lib.*` plugin already adds. A module's build file should contain only its plugins and its own dependencies. A module that applies no convention plugin skips the rule check, so treat a missing plugin as a bug.
+Every module applies exactly one `convention.*` module type (what the module is; `convention.android.screenshot` is the one optional extra), then any `lib.*` plugins (what it uses: `lib.hilt`, `lib.compose`, `lib.room`, `lib.serialization`, `lib.network`, `lib.coroutines`, `lib.navigation`, `lib.lifecycle`, `lib.test`, `lib.testfixtures`). Apply them with `alias(libs.plugins.…)`, never `id("…")`. The plugins hold the SDK levels, the Java version, the namespace, the library groups and the dependency-rule check, so don't list a library a `lib.*` plugin already adds. A module's build file should contain only its plugins and its own dependencies. A module that applies no convention plugin skips the rule check, so treat a missing plugin as a bug.
 
 ```kotlin
 // features/<feature>/domain/implementation/build.gradle.kts
