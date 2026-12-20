@@ -1,15 +1,13 @@
 package com.feature.actions.domain.usecase
 
 import com.core.testutils.base.BaseCoroutineUnitTest
+import com.feature.actions.data.globalaction.FakeGlobalActionController
 import com.feature.actions.data.globalaction.GlobalAction
-import com.feature.actions.data.globalaction.GlobalActionController
 import com.feature.actions.data.globalaction.GlobalActionOutcome
-import com.feature.actions.data.volume.VolumeController
+import com.feature.actions.data.volume.FakeVolumeController
 import com.feature.actions.data.volume.VolumeDirection
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -70,26 +68,5 @@ class RunActionUseCaseImplTest : BaseCoroutineUnitTest() {
         Action.entries.forEach { assertEquals(ActionResult.Done, runAction(it)) }
         assertEquals(Action.entries.count { it.needsService }, globalActions.calls.size)
         assertEquals(Action.entries.count { !it.needsService }, volume.calls.size)
-    }
-}
-
-private class FakeVolumeController : VolumeController {
-    val calls = mutableListOf<VolumeDirection>()
-    var accepts = true
-
-    override fun adjust(direction: VolumeDirection): Boolean {
-        calls += direction
-        return accepts
-    }
-}
-
-private class FakeGlobalActionController : GlobalActionController {
-    val calls = mutableListOf<GlobalAction>()
-    var outcome = GlobalActionOutcome.DONE
-    override val isServiceConnected: Flow<Boolean> = flowOf(true)
-
-    override fun perform(action: GlobalAction): GlobalActionOutcome {
-        calls += action
-        return outcome
     }
 }

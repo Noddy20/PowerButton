@@ -10,4 +10,5 @@ dependencies {
     implementation(projects.core.storage.api)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.core.storage.api))
+    testImplementation(testFixtures(projects.features.actions.data.api))
 }

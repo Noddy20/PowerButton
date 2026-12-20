@@ -9,7 +9,7 @@ import org.mockito.kotlin.mock
 
 class ServiceSessionTest {
     private val holder = AccessibilityServiceHolder()
-    private val listener = RecordingListener()
+    private val listener = FakeServiceSessionListener()
     private val session = ServiceSession(holder, setOf(listener))
     private val service: AccessibilityService = mock()
 
@@ -59,17 +59,5 @@ class ServiceSessionTest {
         ServiceSession(holder, emptySet()).connect(service)
 
         assertSame(service, holder.service.value)
-    }
-}
-
-private class RecordingListener : ServiceSessionListener {
-    val events = mutableListOf<String>()
-
-    override fun onConnected(service: AccessibilityService) {
-        events += "connected"
-    }
-
-    override fun onDisconnected() {
-        events += "disconnected"
     }
 }
