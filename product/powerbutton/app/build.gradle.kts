@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.convention.android.application)
+    alias(libs.plugins.lib.hilt)
     alias(libs.plugins.lib.compose)
     alias(libs.plugins.lib.lifecycle)
     alias(libs.plugins.lib.test)
@@ -36,6 +37,24 @@ android {
         }
     }
 
+    // One APK per store. playFree: ads, Firebase. playPaid: no ads, Firebase, every
+    // entry point. fdroid: no proprietary SDKs and no INTERNET. See the TDD, section 4.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("playFree") {
+            dimension = "distribution"
+        }
+        create("playPaid") {
+            dimension = "distribution"
+            applicationIdSuffix = ".pro"
+            // Android Studio's default: the variant with every entry point.
+            isDefault = true
+        }
+        create("fdroid") {
+            dimension = "distribution"
+        }
+    }
+
     buildTypes {
         release {
             if (releaseKeystorePath != null) {
@@ -49,8 +68,18 @@ android {
     }
 }
 
+// Screenshots are recorded for one variant, so the image set stays single and
+// `./gradlew recordRoborazziDebug` (and verify, compare) keeps working at the root.
+listOf("record", "verify", "compare").forEach { action ->
+    tasks.register("${action}RoborazziDebug") {
+        group = "verification"
+        dependsOn("${action}RoborazziPlayPaidDebug")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(projects.core.edition)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)
