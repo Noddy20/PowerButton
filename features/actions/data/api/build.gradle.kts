@@ -1,4 +1,5 @@
+// Android, not JVM: ServiceSessionListener hands the connected AccessibilityService to its listeners.
 plugins {
-    alias(libs.plugins.convention.jvm.library)
+    alias(libs.plugins.convention.android.library)
     alias(libs.plugins.lib.coroutines)
 }

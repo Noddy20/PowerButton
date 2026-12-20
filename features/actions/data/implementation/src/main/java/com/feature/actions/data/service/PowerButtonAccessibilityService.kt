@@ -14,20 +14,20 @@ import javax.inject.Inject
 internal class PowerButtonAccessibilityService : AccessibilityService() {
 
     @Inject
-    lateinit var holder: AccessibilityServiceHolder
+    lateinit var session: ServiceSession
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        holder.onConnected(this)
+        session.connect(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        holder.onDisconnected()
+        session.disconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        holder.onDisconnected()
+        session.disconnect()
         super.onDestroy()
     }
 
