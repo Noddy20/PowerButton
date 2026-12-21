@@ -9,13 +9,25 @@ import com.feature.actions.domain.model.Action
  * @property actions the action tiles, in grid order. All six until the Settings "Actions shown"
  * picker (T30, T32) filters them.
  * @property isServiceEnabled whether actions that need the Accessibility service can run.
+ * @property isServiceOffSheetShown whether the sheet that leads to the disclosure (02) is open,
+ * after an action needed the service while it was off.
  */
-internal data class HomeState(val actions: List<Action> = Action.entries, val isServiceEnabled: Boolean = false) :
-    ViewStateModel
+internal data class HomeState(
+    val actions: List<Action> = Action.entries,
+    val isServiceEnabled: Boolean = false,
+    val isServiceOffSheetShown: Boolean = false
+) : ViewStateModel
 
 internal sealed interface HomeEvent : Event {
-    /** Running the action arrives with T26. */
     data class ActionClicked(val action: Action) : HomeEvent
+
+    data object TurnOnServiceClicked : HomeEvent
+
+    data object ServiceOffSheetDismissed : HomeEvent
 }
 
-internal sealed interface HomeEffect : Effect
+internal sealed interface HomeEffect : Effect {
+    data object OpenAccessibilityDisclosure : HomeEffect
+
+    data class ShowActionFailed(val action: Action) : HomeEffect
+}
