@@ -14,4 +14,12 @@
     <string name="home_pro_title">Go Pro</string>
     <string name="home_pro_body">Floating button, Quick Settings tiles and home-screen widget — use actions without opening the app. No ads.</string>
     <string name="home_pro_get">Get Pro</string>
+    <string name="home_shortcuts_title">Shortcuts</string>
+    <string name="home_shortcuts_floating_title">Floating button</string>
+    <string name="home_shortcuts_floating_summary">Shown over other apps</string>
+    <string name="home_shortcuts_tiles_title">Quick Settings tiles</string>
+    <string name="home_shortcuts_tiles_summary">Actions in Quick Settings</string>
+    <string name="home_shortcuts_widget_title">Home-screen widget</string>
+    <string name="home_shortcuts_widget_summary">Actions on your home screen</string>
+    <string name="home_shortcuts_add">Add</string>
 </resources>

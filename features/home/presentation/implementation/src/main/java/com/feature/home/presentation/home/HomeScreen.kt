@@ -115,6 +115,9 @@ internal fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
+            if (state.hasShortcuts) {
+                ShortcutsSection(isFloatingButtonOn = state.isFloatingButtonOn, onEvent = onEvent)
+            }
             if (state.proStoreUri != null) {
                 ProUpsellCard(onGetProClick = { onEvent(HomeEvent.GetProClicked) })
             }
@@ -185,7 +188,9 @@ private fun HomeScreenLightPreview() {
 @Preview(name = "Pro", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenProPreview() {
-    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(title = "PowerButton Pro"), onEvent = {}) }
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(state = HomeState(title = "PowerButton Pro", hasShortcuts = true), onEvent = {})
+    }
 }
 
 @Preview(name = "Dark", widthDp = 360, heightDp = 800)

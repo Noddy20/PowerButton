@@ -116,6 +116,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
+        assertTrue(viewModel.currentState.hasShortcuts)
     }
 
     @Test
@@ -131,6 +132,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()
         assertEquals(free.proStoreUri, viewModel.currentState.proStoreUri)
+        assertFalse(viewModel.currentState.hasShortcuts)
 
         viewModel.dispatchEvent(HomeEvent.GetProClicked)
         runCurrent()
@@ -146,6 +148,22 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(null, viewModel.currentState.proStoreUri)
+        assertEquals(emptyList<HomeEffect>(), effects)
+    }
+
+    @Test
+    fun theShortcutsShellIgnoresItsControlsUntilTheyAreConnected() = runTest(mainCoroutineRule.testDispatcher) {
+        // T43, T48 and T51 connect these; until then the switch stays off and nothing is opened.
+        val (viewModel, effects) = viewModelWithEffects()
+        val before = viewModel.currentState
+
+        viewModel.dispatchEvent(HomeEvent.FloatingButtonToggled(true))
+        viewModel.dispatchEvent(HomeEvent.AddTilesClicked)
+        viewModel.dispatchEvent(HomeEvent.AddWidgetClicked)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isFloatingButtonOn)
+        assertEquals(before, viewModel.currentState)
         assertEquals(emptyList<HomeEffect>(), effects)
     }
 }
