@@ -1,5 +1,6 @@
 package com.feature.home.presentation.home
 
+import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
@@ -18,9 +19,15 @@ import org.junit.Test
 class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val runAction = FakeRunActionUseCase()
+    private val edition = AppEdition(
+        editionName = "PowerButton Pro",
+        showsAds = false,
+        hasShortcuts = true,
+        proStoreUri = null
+    )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
-        val viewModel = HomeViewModel(serviceEnabled, runAction)
+        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -30,7 +37,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(serviceEnabled, runAction)
+        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -38,7 +45,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(serviceEnabled, runAction)
+        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -102,5 +109,12 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(HomeEffect.ShowActionFailed(Action.MUTE)), effects)
+    }
+
+    @Test
+    fun theTitleIsTheEditionName() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
+
+        assertEquals("PowerButton Pro", viewModel.currentState.title)
     }
 }

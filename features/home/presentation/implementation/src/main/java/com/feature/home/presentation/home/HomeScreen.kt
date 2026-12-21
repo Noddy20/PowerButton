@@ -39,6 +39,8 @@ import com.feature.home.presentation.R
 
 private const val GRID_COLUMNS = 2
 
+private const val PREVIEW_TITLE = "PowerButton"
+
 @Composable
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
@@ -92,7 +94,7 @@ internal fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.smd)
         ) {
             Text(
-                text = stringResource(R.string.home_title),
+                text = state.title,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
                     .padding(vertical = Spacing.sm)
@@ -139,25 +141,38 @@ private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
 @Preview(name = "Light", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenLightPreview() {
-    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(), onEvent = {}) }
+    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(title = PREVIEW_TITLE), onEvent = {}) }
+}
+
+@Preview(name = "Pro", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenProPreview() {
+    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(title = "PowerButton Pro"), onEvent = {}) }
 }
 
 @Preview(name = "Dark", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenDarkPreview() {
-    PowerButtonTheme(darkTheme = true) { HomeScreen(state = HomeState(), onEvent = {}) }
+    PowerButtonTheme(darkTheme = true) { HomeScreen(state = HomeState(title = PREVIEW_TITLE), onEvent = {}) }
 }
 
 @Preview(name = "Odd number of actions", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenOddActionsPreview() {
     PowerButtonTheme(darkTheme = false) {
-        HomeScreen(state = HomeState(actions = listOf(Action.LOCK, Action.VOLUME_UP, Action.SCREENSHOT)), onEvent = {})
+        HomeScreen(
+            state = HomeState(
+                title = PREVIEW_TITLE,
+                actions = listOf(Action.LOCK, Action.VOLUME_UP, Action.SCREENSHOT)
+            ),
+            onEvent = {
+            }
+        )
     }
 }
 
 @Preview(name = "Short screen with large font", widthDp = 360, heightDp = 560, fontScale = 1.5f)
 @Composable
 private fun HomeScreenLargeFontPreview() {
-    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(), onEvent = {}) }
+    PowerButtonTheme(darkTheme = false) { HomeScreen(state = HomeState(title = PREVIEW_TITLE), onEvent = {}) }
 }

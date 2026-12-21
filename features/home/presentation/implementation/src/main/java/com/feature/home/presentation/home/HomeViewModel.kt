@@ -3,6 +3,7 @@ package com.feature.home.presentation.home
 import androidx.lifecycle.viewModelScope
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
+import com.core.edition.AppEdition
 import com.core.logger.Logger
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
@@ -14,16 +15,20 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 internal class HomeViewModel @Inject constructor(
+    private val edition: AppEdition,
     observeServiceEnabled: ObserveServiceEnabledUseCase,
     private val runAction: RunActionUseCase
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
+        setState { copy(title = edition.editionName) }
         viewModelScope.launch {
             observeServiceEnabled().collect { enabled -> setState { copy(isServiceEnabled = enabled) } }
         }
     }
 
+    // The title is set in init, not here: BaseViewModel builds the initial state while it is
+    // itself being constructed, before this class's constructor properties are set.
     override fun createInitialState() = HomeState()
 
     override fun handleEvent(event: HomeEvent) {

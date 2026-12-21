@@ -11,6 +11,7 @@ dependencies {
     implementation(projects.features.onboarding.domain.api)
     implementation(projects.features.onboarding.presentation.api)
     implementation(projects.core.designSystem)
+    implementation(projects.core.edition)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.features.actions.domain.api))
     testImplementation(testFixtures(projects.features.onboarding.domain.api))
