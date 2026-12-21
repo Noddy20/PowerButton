@@ -16,6 +16,7 @@ import com.feature.actions.domain.model.Action
  * fdroid), which shows the Shortcuts section.
  * @property isFloatingButtonOn the floating button switch.
  * @property isTilesHelpShown whether the steps to add the tiles by hand are open.
+ * @property isWidgetHelpShown whether the steps to add the widget by hand are open.
  * @property isServiceOffSheetShown whether the sheet that leads to the Accessibility disclosure
  * is open,
  * after an action needed the service while it was off.
@@ -28,7 +29,8 @@ internal data class HomeState(
     val hasShortcuts: Boolean = false,
     val isFloatingButtonOn: Boolean = false,
     val isServiceOffSheetShown: Boolean = false,
-    val isTilesHelpShown: Boolean = false
+    val isTilesHelpShown: Boolean = false,
+    val isWidgetHelpShown: Boolean = false
 ) : ViewStateModel
 
 internal sealed interface HomeEvent : Event {
@@ -56,8 +58,13 @@ internal sealed interface HomeEvent : Event {
 
     data object TilesHelpDismissed : HomeEvent
 
-    /** Pins the widget. Not handled yet. */
+    /** Asks the launcher to pin the widget. */
     data object AddWidgetClicked : HomeEvent
+
+    /** The launcher can't pin widgets. */
+    data object WidgetPinUnsupported : HomeEvent
+
+    data object WidgetHelpDismissed : HomeEvent
 }
 
 internal sealed interface HomeEffect : Effect {
@@ -70,6 +77,8 @@ internal sealed interface HomeEffect : Effect {
     data class OpenStore(val uri: String) : HomeEffect
 
     data object RequestAddTile : HomeEffect
+
+    data object RequestPinWidget : HomeEffect
 
     data object ShowTileAdded : HomeEffect
 

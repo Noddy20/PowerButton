@@ -88,8 +88,11 @@ internal class HomeViewModel @Inject constructor(
 
             HomeEvent.TilesHelpDismissed -> setState { copy(isTilesHelpShown = false) }
 
-            // Not handled yet: the widget comes with its own feature.
-            HomeEvent.AddWidgetClicked -> Unit
+            HomeEvent.AddWidgetClicked -> dispatchEffect { HomeEffect.RequestPinWidget }
+
+            HomeEvent.WidgetPinUnsupported -> setState { copy(isWidgetHelpShown = true) }
+
+            HomeEvent.WidgetHelpDismissed -> setState { copy(isWidgetHelpShown = false) }
         }
     }
 

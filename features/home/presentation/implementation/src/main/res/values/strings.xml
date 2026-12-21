@@ -22,4 +22,6 @@
     <string name="home_tiles_help_ok">Got it</string>
     <string name="home_tiles_added">Lock tile added. Add the others from Quick Settings’ edit panel.</string>
     <string name="home_tiles_already_added">The Lock tile is already in Quick Settings. Add the others from its edit panel.</string>
+    <string name="home_widget_help_title">Add the widget</string>
+    <string name="home_widget_help_body">1. Touch and hold an empty spot on your home screen.\n2. Tap Widgets.\n3. Find PowerButton and drag the widget into place.</string>
 </resources>

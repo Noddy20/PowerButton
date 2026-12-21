@@ -208,15 +208,26 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     }
 
     @Test
-    fun theWidgetButtonDoesNothingYet() = runTest(mainCoroutineRule.testDispatcher) {
+    fun addWidgetAsksTheLauncherToPinIt() = runTest(mainCoroutineRule.testDispatcher) {
         val (viewModel, effects) = viewModelWithEffects()
-        val before = viewModel.currentState
 
         viewModel.dispatchEvent(HomeEvent.AddWidgetClicked)
         runCurrent()
 
-        assertEquals(before, viewModel.currentState)
-        assertEquals(emptyList<HomeEffect>(), effects)
+        assertEquals(listOf<HomeEffect>(HomeEffect.RequestPinWidget), effects)
+    }
+
+    @Test
+    fun whenTheLauncherCantPinTheManualStepsOpen() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.WidgetPinUnsupported)
+        runCurrent()
+        assertTrue(viewModel.currentState.isWidgetHelpShown)
+
+        viewModel.dispatchEvent(HomeEvent.WidgetHelpDismissed)
+        runCurrent()
+        assertFalse(viewModel.currentState.isWidgetHelpShown)
     }
 
     @Test

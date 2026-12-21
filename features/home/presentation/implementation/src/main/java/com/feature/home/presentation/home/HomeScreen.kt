@@ -79,6 +79,10 @@ internal fun HomeRoute(
                     viewModel.dispatchEvent(HomeEvent.TileRequestEnded(outcome))
                 }
 
+                HomeEffect.RequestPinWidget -> if (!context.requestPinWidget()) {
+                    viewModel.dispatchEvent(HomeEvent.WidgetPinUnsupported)
+                }
+
                 HomeEffect.ShowTileAdded -> snackbarHostState.showSnackbar(
                     resources.getString(R.string.home_tiles_added)
                 )
@@ -116,6 +120,9 @@ internal fun HomeRoute(
     }
     if (state.isTilesHelpShown) {
         TilesHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.TilesHelpDismissed) })
+    }
+    if (state.isWidgetHelpShown) {
+        WidgetHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.WidgetHelpDismissed) })
     }
 }
 
