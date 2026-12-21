@@ -150,4 +150,20 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         assertEquals(null, viewModel.currentState.proStoreUri)
         assertEquals(emptyList<HomeEffect>(), effects)
     }
+
+    @Test
+    fun theShortcutsShellIgnoresItsControlsUntilTheyAreConnected() = runTest(mainCoroutineRule.testDispatcher) {
+        // T43, T48 and T51 connect these; until then the switch stays off and nothing is opened.
+        val (viewModel, effects) = viewModelWithEffects()
+        val before = viewModel.currentState
+
+        viewModel.dispatchEvent(HomeEvent.FloatingButtonToggled(true))
+        viewModel.dispatchEvent(HomeEvent.AddTilesClicked)
+        viewModel.dispatchEvent(HomeEvent.AddWidgetClicked)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isFloatingButtonOn)
+        assertEquals(before, viewModel.currentState)
+        assertEquals(emptyList<HomeEffect>(), effects)
+    }
 }
