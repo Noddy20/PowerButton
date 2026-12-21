@@ -27,7 +27,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
-        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -37,7 +37,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -45,7 +45,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -113,7 +113,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun theTitleIsTheEditionName() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
         assertTrue(viewModel.currentState.hasShortcuts)
@@ -127,7 +127,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
             hasShortcuts = false,
             proStoreUri = "market://details?id=com.nnk.powerbutton.pro"
         )
-        val viewModel = HomeViewModel(free, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val viewModel = HomeViewModel(free, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()

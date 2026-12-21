@@ -18,9 +18,8 @@ abstract class BaseViewModel<M : ViewStateModel, E : Event, F : Effect> : ViewMo
 
     protected abstract fun createInitialState(): M
 
-    private val _viewStateModel: MutableStateFlow<M> by lazy {
-        MutableStateFlow(createInitialState())
-    }
+    // Not lazy: viewStateModel reads it straight away, so it is built during construction anyway.
+    private val _viewStateModel: MutableStateFlow<M> = MutableStateFlow(createInitialState())
     val viewStateModel = _viewStateModel.asStateFlow()
 
     val currentState: M
