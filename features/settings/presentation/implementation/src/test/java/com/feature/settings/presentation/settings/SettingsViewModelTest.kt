@@ -3,8 +3,10 @@ package com.feature.settings.presentation.settings
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
 import kotlinx.coroutines.flow.toList
@@ -22,6 +24,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val hapticsEnabled = FakeObserveHapticsEnabledUseCase()
     private val setHapticsEnabled = FakeSetHapticsEnabledUseCase()
     private val setShownActions = FakeSetShownActionsUseCase()
+    private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
+    private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
 
     private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
 
@@ -30,7 +34,9 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         observeShownActions = shownActions,
         observeHapticsEnabled = hapticsEnabled,
         setHapticsEnabled = setHapticsEnabled,
-        setShownActions = setShownActions
+        setShownActions = setShownActions,
+        observeFloatingButtonEnabled = floatingEnabled,
+        setFloatingButtonEnabled = setFloatingEnabled
     )
 
     @Test
@@ -49,6 +55,21 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     fun theFloatingButtonSectionFollowsTheEdition() = runTest(mainCoroutineRule.testDispatcher) {
         assertTrue(viewModel(hasShortcuts = true).currentState.hasShortcuts)
         assertFalse(viewModel(hasShortcuts = false).currentState.hasShortcuts)
+    }
+
+    @Test
+    fun theFloatingButtonSwitchSavesAndFollowsTheSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertFalse(viewModel.currentState.isFloatingButtonOn)
+
+        viewModel.dispatchEvent(SettingsEvent.FloatingButtonToggled(true))
+        runCurrent()
+        floatingEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(listOf(true), setFloatingEnabled.saved)
+        assertTrue(viewModel.currentState.isFloatingButtonOn)
     }
 
     @Test

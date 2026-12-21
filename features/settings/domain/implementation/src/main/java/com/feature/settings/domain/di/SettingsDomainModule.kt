@@ -1,11 +1,16 @@
 package com.feature.settings.domain.di
 
 import com.feature.actions.data.haptics.HapticsSettingRepository
+import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import com.feature.settings.data.repository.ActionsShownRepository
+import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
+import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCaseImpl
+import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
+import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
@@ -34,4 +39,14 @@ internal object SettingsDomainModule {
     @Provides
     fun providesSetHapticsEnabledUseCase(repository: HapticsSettingRepository): SetHapticsEnabledUseCase =
         SetHapticsEnabledUseCaseImpl(repository)
+
+    @Provides
+    fun providesObserveFloatingButtonEnabledUseCase(
+        repository: FloatingButtonSettingsRepository
+    ): ObserveFloatingButtonEnabledUseCase = ObserveFloatingButtonEnabledUseCaseImpl(repository)
+
+    @Provides
+    fun providesSetFloatingButtonEnabledUseCase(
+        repository: FloatingButtonSettingsRepository
+    ): SetFloatingButtonEnabledUseCase = SetFloatingButtonEnabledUseCaseImpl(repository)
 }

@@ -1,0 +1,23 @@
+package com.feature.settings.domain.usecase
+
+import com.feature.floatingbutton.data.repository.FakeFloatingButtonSettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FloatingButtonEnabledUseCasesTest {
+    private val repository = FakeFloatingButtonSettingsRepository()
+    private val observe = ObserveFloatingButtonEnabledUseCaseImpl(repository)
+    private val set = SetFloatingButtonEnabledUseCaseImpl(repository)
+
+    @Test
+    fun followsTheStoredSwitch() = runTest {
+        assertFalse(observe().first())
+
+        set(true)
+
+        assertTrue(observe().first())
+    }
+}

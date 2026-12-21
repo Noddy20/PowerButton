@@ -10,7 +10,9 @@ import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.ObserveServiceEnabledUseCase
 import com.feature.actions.domain.usecase.RunActionUseCase
+import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -21,6 +23,8 @@ internal class HomeViewModel @Inject constructor(
     private val edition: AppEdition,
     observeServiceEnabled: ObserveServiceEnabledUseCase,
     observeShownActions: ObserveShownActionsUseCase,
+    observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
+    private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
     private val hapticFeedback: HapticFeedback,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>
@@ -39,6 +43,9 @@ internal class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeShownActions().collect { actions -> setState { copy(actions = actions) } }
+        }
+        viewModelScope.launch {
+            observeFloatingButtonEnabled().collect { on -> setState { copy(isFloatingButtonOn = on) } }
         }
     }
 
@@ -63,8 +70,10 @@ internal class HomeViewModel @Inject constructor(
                 dispatchEffect { HomeEffect.OpenStore(uri) }
             }
 
-            // The Shortcuts section is a shell until the floating button, tiles and widget exist.
-            is HomeEvent.FloatingButtonToggled, HomeEvent.AddTilesClicked, HomeEvent.AddWidgetClicked -> Unit
+            is HomeEvent.FloatingButtonToggled -> toggleFloatingButton(event.isOn)
+
+            // Not handled yet: the tiles and the widget come with their own features.
+            HomeEvent.AddTilesClicked, HomeEvent.AddWidgetClicked -> Unit
         }
     }
 
@@ -75,6 +84,12 @@ internal class HomeViewModel @Inject constructor(
      * setting is on. It is called straight from the tap so the vibration isn't delayed.
      */
     fun performTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
+
+    /** The bubble lives in the Accessibility service, so turning it on with the service off asks for the service. */
+    private fun toggleFloatingButton(isOn: Boolean) {
+        viewModelScope.launch { setFloatingButtonEnabled(isOn) }
+        if (isOn && !currentState.isServiceEnabled) setState { copy(isServiceOffSheetShown = true) }
+    }
 
     private fun run(action: Action) {
         viewModelScope.launch {

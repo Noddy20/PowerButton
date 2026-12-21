@@ -4,8 +4,10 @@ import androidx.lifecycle.viewModelScope
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
+import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,7 +20,9 @@ internal class SettingsViewModel @Inject constructor(
     observeShownActions: ObserveShownActionsUseCase,
     observeHapticsEnabled: ObserveHapticsEnabledUseCase,
     private val setHapticsEnabled: SetHapticsEnabledUseCase,
-    private val setShownActions: SetShownActionsUseCase
+    private val setShownActions: SetShownActionsUseCase,
+    observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
+    private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
@@ -30,6 +34,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeHapticsEnabled().collect { enabled -> setState { copy(isHapticsEnabled = enabled) } }
+        }
+        viewModelScope.launch {
+            observeFloatingButtonEnabled().collect { on -> setState { copy(isFloatingButtonOn = on) } }
         }
     }
 
@@ -81,8 +88,9 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
 
-            // Not handled yet: the floating button comes with its own feature.
-            is SettingsEvent.FloatingButtonToggled,
+            is SettingsEvent.FloatingButtonToggled -> viewModelScope.launch { setFloatingButtonEnabled(event.isOn) }
+
+            // Not handled yet: starting on boot comes with its own change.
             is SettingsEvent.StartOnBootToggled -> Unit
         }
     }
