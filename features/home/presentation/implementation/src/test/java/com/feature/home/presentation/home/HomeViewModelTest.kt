@@ -2,6 +2,8 @@ package com.feature.home.presentation.home
 
 import com.core.ads.FakeInterstitialGate
 import com.core.ads.Press
+import com.core.analytics.AnalyticsEvent
+import com.core.analytics.FakeAnalytics
 import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
@@ -41,6 +43,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     private val interstitialGate = FakeInterstitialGate()
     private val analyticsConsent = FakeAnalyticsConsent()
+    private val analytics = FakeAnalytics()
 
     private fun newViewModel(edition: AppEdition = this.edition) = HomeViewModel(
         edition = edition,
@@ -52,7 +55,8 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         hapticFeedback = haptics,
         runAction = { runAction },
         interstitialGate = interstitialGate,
-        analyticsConsent = analyticsConsent
+        analyticsConsent = analyticsConsent,
+        analytics = analytics
     )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
@@ -168,6 +172,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(HomeEffect.ShowActionFailed(Action.MUTE)), effects)
+        assertEquals(
+            listOf(AnalyticsEvent.ActionTapped("MUTE"), AnalyticsEvent.ActionFailed("MUTE", "no audio service")),
+            analytics.events
+        )
     }
 
     @Test
@@ -199,6 +207,27 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(HomeEffect.OpenStore("market://details?id=com.nnk.powerbutton.pro")), effects)
+    }
+
+    @Test
+    fun theUpsellLogsEachViewAndTheClick() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = newViewModel(edition.copy(proStoreUri = "market://details?id=pro"))
+
+        viewModel.dispatchEvent(HomeEvent.Started)
+        viewModel.dispatchEvent(HomeEvent.GetProClicked)
+        runCurrent()
+
+        assertEquals(listOf(AnalyticsEvent.ProUpsellViewed, AnalyticsEvent.ProUpsellClicked), analytics.events)
+    }
+
+    @Test
+    fun proBuildsLogNoUpsell() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = newViewModel(edition.copy(proStoreUri = null))
+
+        viewModel.dispatchEvent(HomeEvent.Started)
+        runCurrent()
+
+        assertEquals(emptyList<AnalyticsEvent>(), analytics.events)
     }
 
     @Test

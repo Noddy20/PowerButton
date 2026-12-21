@@ -3,7 +3,9 @@ package com.feature.home.presentation.home
 import androidx.lifecycle.viewModelScope
 import com.core.ads.InterstitialGate
 import com.core.ads.Press
+import com.core.analytics.Analytics
 import com.core.analytics.AnalyticsConsent
+import com.core.analytics.AnalyticsEvent
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -34,7 +36,8 @@ internal class HomeViewModel @Inject constructor(
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>,
     private val interstitialGate: InterstitialGate,
-    private val analyticsConsent: AnalyticsConsent
+    private val analyticsConsent: AnalyticsConsent,
+    private val analytics: Analytics
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
@@ -77,9 +80,13 @@ internal class HomeViewModel @Inject constructor(
             HomeEvent.SettingsClicked -> dispatchEffect { HomeEffect.OpenSettings }
 
             // A bubble hidden with a long-press stays hidden until the app is opened.
-            HomeEvent.Started -> viewModelScope.launch { showHiddenFloatingButton() }
+            HomeEvent.Started -> {
+                viewModelScope.launch { showHiddenFloatingButton() }
+                if (currentState.proStoreUri != null) analytics.log(AnalyticsEvent.ProUpsellViewed)
+            }
 
             HomeEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
+                analytics.log(AnalyticsEvent.ProUpsellClicked)
                 dispatchEffect { HomeEffect.OpenStore(uri) }
             }
 
@@ -121,6 +128,7 @@ internal class HomeViewModel @Inject constructor(
     }
 
     private fun run(action: Action) {
+        analytics.log(AnalyticsEvent.ActionTapped(action.name))
         viewModelScope.launch {
             var result: ActionResult = ActionResult.Done
             // In the free build an interstitial may come first; the action runs once it's closed.
@@ -132,6 +140,7 @@ internal class HomeViewModel @Inject constructor(
 
                 is ActionResult.Failed -> {
                     Logger.w("$action failed: ${outcome.reason}")
+                    analytics.log(AnalyticsEvent.ActionFailed(action.name, outcome.reason))
                     dispatchEffect { HomeEffect.ShowActionFailed(action) }
                 }
             }
