@@ -10,6 +10,7 @@ import com.feature.floatingbutton.data.bubble.BubbleHintRepository
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
+import com.feature.floatingbutton.presentation.sequence.ActionSequencer
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +39,7 @@ internal class FloatingButtonOverlay(
     private var session: CoroutineScope? = null
     private var window: OverlayWindow? = null
     private var shown: List<Action> = Action.entries
+    private var sequencer: ActionSequencer? = null
 
     override fun onConnected(service: AccessibilityService) {
         onDisconnected()
@@ -52,13 +54,15 @@ internal class FloatingButtonOverlay(
                 }
 
                 override fun onAction(action: Action) {
-                    scope.launch { runAction(action) }
+                    val sequencer = sequencer ?: return
+                    scope.launch { sequencer.onAction(action) }
                 }
 
                 override fun onTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
             }
         )
         window = overlay
+        sequencer = ActionSequencer(showBubble = overlay::showBubble, run = { runAction(it) })
         scope.launch { observeShownActions().collect { shown = it } }
         scope.launch {
             settings.isEnabled.distinctUntilChanged().collect { enabled ->
@@ -78,5 +82,6 @@ internal class FloatingButtonOverlay(
         session = null
         window?.hide()
         window = null
+        sequencer = null
     }
 }

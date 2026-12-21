@@ -121,6 +121,7 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(Action.VOLUME_UP), runAction.actions)
+        assertEquals("showBubble", windows.single().calls.last())
     }
 
     @Test
@@ -163,6 +164,10 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
 
         override fun hide() {
             calls += "hide"
+        }
+
+        override fun showBubble() {
+            calls += "showBubble"
         }
     }
 }

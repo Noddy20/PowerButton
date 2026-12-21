@@ -13,6 +13,9 @@ internal interface OverlayWindow {
     fun show(saved: BubblePosition?, showHint: Boolean)
 
     fun hide()
+
+    /** Brings the bubble back after an action from the panel, which leaves it hidden. */
+    fun showBubble()
 }
 
 /** What the window reports back to the overlay, which owns storage and the actions. */
@@ -23,7 +26,7 @@ internal interface OverlayCallbacks {
     /** The bubble was dragged and snapped to [position]. */
     fun onMoved(position: BubblePosition)
 
-    /** An action in the panel was tapped; the panel has collapsed. */
+    /** An action in the panel was tapped; the panel has closed and the bubble is still hidden. */
     fun onAction(action: Action)
 
     /** Runs [haptic], the window's own haptic call, if the haptic feedback setting is on. */

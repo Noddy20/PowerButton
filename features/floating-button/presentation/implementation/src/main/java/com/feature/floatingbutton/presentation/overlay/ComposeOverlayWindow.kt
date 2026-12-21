@@ -143,7 +143,7 @@ internal class ComposeOverlayWindow(
             anchorCenterY = anchorCenterY,
             onAction = { action ->
                 panel.shownView?.let(::tapHaptic)
-                collapse()
+                panel.hide()
                 callbacks.onAction(action)
             },
             onClose = ::collapse
@@ -152,6 +152,10 @@ internal class ComposeOverlayWindow(
 
     private fun collapse() {
         panel.hide()
+        showBubble()
+    }
+
+    override fun showBubble() {
         view?.visibility = View.VISIBLE
     }
 
