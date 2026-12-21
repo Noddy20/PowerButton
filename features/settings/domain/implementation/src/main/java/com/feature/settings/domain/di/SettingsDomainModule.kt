@@ -15,6 +15,8 @@ import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCaseImpl
+import com.feature.settings.domain.usecase.ShowHiddenFloatingButtonUseCase
+import com.feature.settings.domain.usecase.ShowHiddenFloatingButtonUseCaseImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -49,4 +51,9 @@ internal object SettingsDomainModule {
     fun providesSetFloatingButtonEnabledUseCase(
         repository: FloatingButtonSettingsRepository
     ): SetFloatingButtonEnabledUseCase = SetFloatingButtonEnabledUseCaseImpl(repository)
+
+    @Provides
+    fun providesShowHiddenFloatingButtonUseCase(
+        repository: FloatingButtonSettingsRepository
+    ): ShowHiddenFloatingButtonUseCase = ShowHiddenFloatingButtonUseCaseImpl(repository)
 }

@@ -13,6 +13,7 @@ import com.feature.actions.domain.usecase.RunActionUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
+import com.feature.settings.domain.usecase.ShowHiddenFloatingButtonUseCase
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -25,6 +26,7 @@ internal class HomeViewModel @Inject constructor(
     observeShownActions: ObserveShownActionsUseCase,
     observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
     private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
+    private val showHiddenFloatingButton: ShowHiddenFloatingButtonUseCase,
     private val hapticFeedback: HapticFeedback,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>
@@ -65,6 +67,9 @@ internal class HomeViewModel @Inject constructor(
             HomeEvent.ServiceOffSheetDismissed -> setState { copy(isServiceOffSheetShown = false) }
 
             HomeEvent.SettingsClicked -> dispatchEffect { HomeEffect.OpenSettings }
+
+            // A bubble hidden with a long-press stays hidden until the app is opened.
+            HomeEvent.Started -> viewModelScope.launch { showHiddenFloatingButton() }
 
             HomeEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
                 dispatchEffect { HomeEffect.OpenStore(uri) }

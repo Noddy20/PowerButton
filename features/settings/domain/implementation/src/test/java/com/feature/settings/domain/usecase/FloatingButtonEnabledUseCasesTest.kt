@@ -20,4 +20,13 @@ class FloatingButtonEnabledUseCasesTest {
 
         assertTrue(observe().first())
     }
+
+    @Test
+    fun showingTheHiddenBubbleClearsBubbleHidden() = runTest {
+        repository.setBubbleHidden(true)
+
+        ShowHiddenFloatingButtonUseCaseImpl(repository)()
+
+        assertFalse(repository.isBubbleHidden.value)
+    }
 }

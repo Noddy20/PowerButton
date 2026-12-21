@@ -17,3 +17,13 @@ class FakeSetFloatingButtonEnabledUseCase : SetFloatingButtonEnabledUseCase {
         saved += enabled
     }
 }
+
+/** Counts its calls in [calls]. */
+class FakeShowHiddenFloatingButtonUseCase : ShowHiddenFloatingButtonUseCase {
+    var calls = 0
+        private set
+
+    override suspend fun invoke() {
+        calls++
+    }
+}

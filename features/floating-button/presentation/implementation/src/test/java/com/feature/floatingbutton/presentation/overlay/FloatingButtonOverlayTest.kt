@@ -150,6 +150,23 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         assertEquals(listOf(Action.LOCK, Action.SCREENSHOT), windows.single().callbacks.shownActions)
     }
 
+    @Test
+    fun aLongPressHidesTheBubbleUntilItIsShownAgain() = runTest(mainCoroutineRule.testDispatcher) {
+        settings.setEnabled(true)
+        val overlay = overlay()
+        overlay.onConnected(service)
+        runCurrent()
+
+        windows.single().callbacks.onLongPress()
+        runCurrent()
+        assertEquals(true, settings.isBubbleHidden.value)
+        assertEquals(listOf("show", "hide"), windows.single().calls)
+
+        settings.setBubbleHidden(false)
+        runCurrent()
+        assertEquals(listOf("show", "hide", "show"), windows.single().calls)
+    }
+
     /** Records show and hide calls. It is only meaningful in this test, so it stays private here. */
     private class RecordingWindow(val callbacks: OverlayCallbacks) : OverlayWindow {
         val calls = mutableListOf<String>()

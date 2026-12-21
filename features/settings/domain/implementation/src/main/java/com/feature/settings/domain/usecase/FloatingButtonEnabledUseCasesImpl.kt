@@ -14,3 +14,9 @@ internal class SetFloatingButtonEnabledUseCaseImpl(private val repository: Float
 
     override suspend fun invoke(enabled: Boolean) = repository.setEnabled(enabled)
 }
+
+internal class ShowHiddenFloatingButtonUseCaseImpl(private val repository: FloatingButtonSettingsRepository) :
+    ShowHiddenFloatingButtonUseCase {
+
+    override suspend fun invoke() = repository.setBubbleHidden(false)
+}

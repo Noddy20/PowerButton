@@ -24,5 +24,9 @@ internal object NoShortcutsModule {
 internal object NoFloatingButton : FloatingButtonSettingsRepository {
     override val isEnabled: Flow<Boolean> = flowOf(false)
 
+    override val isBubbleHidden: Flow<Boolean> = flowOf(false)
+
     override suspend fun setEnabled(enabled: Boolean) = Unit
+
+    override suspend fun setBubbleHidden(hidden: Boolean) = Unit
 }

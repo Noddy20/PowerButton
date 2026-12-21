@@ -24,4 +24,14 @@ class FloatingButtonSettingsRepositoryImplTest {
         assertTrue(repository.isEnabled.first())
         assertEquals(mapOf("floating_enabled" to true), preference.values.value)
     }
+
+    @Test
+    fun theBubbleIsHiddenUnderBubbleHidden() = runTest {
+        assertFalse(repository.isBubbleHidden.first())
+
+        repository.setBubbleHidden(true)
+
+        assertTrue(repository.isBubbleHidden.first())
+        assertEquals(true, preference.values.value["bubble_hidden"])
+    }
 }

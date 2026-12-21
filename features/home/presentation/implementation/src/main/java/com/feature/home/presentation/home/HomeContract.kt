@@ -40,6 +40,9 @@ internal sealed interface HomeEvent : Event {
 
     data object SettingsClicked : HomeEvent
 
+    /** Home came to the foreground: the app was opened. */
+    data object Started : HomeEvent
+
     /** Shows or hides the floating button. */
     data class FloatingButtonToggled(val isOn: Boolean) : HomeEvent
 

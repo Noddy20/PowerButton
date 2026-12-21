@@ -10,6 +10,7 @@ import com.feature.actions.domain.usecase.FakeRunActionUseCase
 import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
+import com.feature.settings.domain.usecase.FakeShowHiddenFloatingButtonUseCase
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -27,6 +28,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val haptics = FakeHapticFeedback()
     private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
     private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
+    private val showHidden = FakeShowHiddenFloatingButtonUseCase()
     private val edition = AppEdition(
         editionName = "PowerButton Pro",
         showsAds = false,
@@ -34,19 +36,20 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         proStoreUri = null
     )
 
+    private fun newViewModel(edition: AppEdition = this.edition) = HomeViewModel(
+        edition = edition,
+        observeServiceEnabled = serviceEnabled,
+        observeShownActions = shownActions,
+        observeFloatingButtonEnabled = floatingEnabled,
+        setFloatingButtonEnabled = setFloatingEnabled,
+        showHiddenFloatingButton = showHidden,
+        hapticFeedback = haptics,
+        runAction = { runAction }
+    )
+
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
         val viewModel =
-            HomeViewModel(
-                edition,
-                runAction = {
-                    runAction
-                },
-                observeServiceEnabled = serviceEnabled,
-                observeShownActions = shownActions,
-                hapticFeedback = haptics,
-                observeFloatingButtonEnabled = floatingEnabled,
-                setFloatingButtonEnabled = setFloatingEnabled
-            )
+            newViewModel(edition)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -57,17 +60,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            HomeViewModel(
-                edition,
-                runAction = {
-                    runAction
-                },
-                observeServiceEnabled = serviceEnabled,
-                observeShownActions = shownActions,
-                hapticFeedback = haptics,
-                observeFloatingButtonEnabled = floatingEnabled,
-                setFloatingButtonEnabled = setFloatingEnabled
-            )
+            newViewModel(edition)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -76,17 +69,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            HomeViewModel(
-                edition,
-                runAction = {
-                    runAction
-                },
-                observeServiceEnabled = serviceEnabled,
-                observeShownActions = shownActions,
-                hapticFeedback = haptics,
-                observeFloatingButtonEnabled = floatingEnabled,
-                setFloatingButtonEnabled = setFloatingEnabled
-            )
+            newViewModel(edition)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -155,17 +138,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun theTitleIsTheEditionName() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            HomeViewModel(
-                edition,
-                runAction = {
-                    runAction
-                },
-                observeServiceEnabled = serviceEnabled,
-                observeShownActions = shownActions,
-                hapticFeedback = haptics,
-                observeFloatingButtonEnabled = floatingEnabled,
-                setFloatingButtonEnabled = setFloatingEnabled
-            )
+            newViewModel(edition)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
         assertTrue(viewModel.currentState.hasShortcuts)
@@ -180,17 +153,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
             proStoreUri = "market://details?id=com.nnk.powerbutton.pro"
         )
         val viewModel =
-            HomeViewModel(
-                free,
-                runAction = {
-                    runAction
-                },
-                observeServiceEnabled = serviceEnabled,
-                observeShownActions = shownActions,
-                hapticFeedback = haptics,
-                observeFloatingButtonEnabled = floatingEnabled,
-                setFloatingButtonEnabled = setFloatingEnabled
-            )
+            newViewModel(free)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()
@@ -252,6 +215,16 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
         assertEquals(listOf(true), setFloatingEnabled.saved)
         assertTrue(viewModel.currentState.isServiceOffSheetShown)
+    }
+
+    @Test
+    fun openingTheAppBringsBackAHiddenBubble() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.Started)
+        runCurrent()
+
+        assertEquals(1, showHidden.calls)
     }
 
     @Test

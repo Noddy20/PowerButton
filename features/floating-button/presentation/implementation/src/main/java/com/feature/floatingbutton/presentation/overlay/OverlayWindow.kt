@@ -29,6 +29,9 @@ internal interface OverlayCallbacks {
     /** An action in the panel was tapped; the panel has closed and the bubble is still hidden. */
     fun onAction(action: Action)
 
+    /** The bubble was long-pressed: hide it until the app is next opened. */
+    fun onLongPress()
+
     /** Runs [haptic], the window's own haptic call, if the haptic feedback setting is on. */
     fun onTapHaptic(haptic: () -> Unit)
 }

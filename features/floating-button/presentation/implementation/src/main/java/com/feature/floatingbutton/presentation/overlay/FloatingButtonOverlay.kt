@@ -15,12 +15,14 @@ import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Shows the floating button while the service is connected and the floating button setting is on,
+ * Shows the floating button while the service is connected, the floating button setting is on and
+ * the bubble wasn't hidden with a long-press,
  * and runs the actions tapped in its panel.
  * The window comes from the service, so it needs neither SYSTEM_ALERT_WINDOW nor a foreground
  * service. Both callbacks run on the main thread.
@@ -58,6 +60,10 @@ internal class FloatingButtonOverlay(
                     scope.launch { sequencer.onAction(action) }
                 }
 
+                override fun onLongPress() {
+                    scope.launch { settings.setBubbleHidden(true) }
+                }
+
                 override fun onTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
             }
         )
@@ -65,15 +71,17 @@ internal class FloatingButtonOverlay(
         sequencer = ActionSequencer(showBubble = overlay::showBubble, run = { runAction(it) })
         scope.launch { observeShownActions().collect { shown = it } }
         scope.launch {
-            settings.isEnabled.distinctUntilChanged().collect { enabled ->
-                if (enabled) {
-                    val showHint = !hints.isHintShown.first()
-                    overlay.show(positions.position.first(), showHint)
-                    if (showHint) hints.setHintShown()
-                } else {
-                    overlay.hide()
+            combine(settings.isEnabled, settings.isBubbleHidden) { enabled, hidden -> enabled && !hidden }
+                .distinctUntilChanged()
+                .collect { shown ->
+                    if (shown) {
+                        val showHint = !hints.isHintShown.first()
+                        overlay.show(positions.position.first(), showHint)
+                        if (showHint) hints.setHintShown()
+                    } else {
+                        overlay.hide()
+                    }
                 }
-            }
         }
     }
 

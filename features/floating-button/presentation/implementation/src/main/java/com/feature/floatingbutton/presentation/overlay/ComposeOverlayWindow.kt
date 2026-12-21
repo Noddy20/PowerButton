@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -17,6 +18,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.core.designsystem.compose.PowerButtonTheme
 import com.feature.floatingbutton.data.bubble.BubblePosition
+import com.feature.floatingbutton.presentation.R
 import com.feature.floatingbutton.presentation.bubble.BubbleDragTracker
 import com.feature.floatingbutton.presentation.bubble.BubblePlacement
 import com.feature.floatingbutton.presentation.bubble.IdleFadingBubble
@@ -100,8 +102,14 @@ internal class ComposeOverlayWindow(
             touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat(),
             onDrag = { dx, dy -> moveTo(placement().dragged(dragStart, dx, dy, screen())) },
             onDragEnd = ::settle,
-            onTap = ::expand
+            onTap = ::expand,
+            onLongPress = {
+                view?.let(::tapHaptic)
+                Toast.makeText(service, R.string.floating_button_hidden, Toast.LENGTH_SHORT).show()
+                callbacks.onLongPress()
+            }
         )
+        val longPress = Runnable { tracker.longPress() }
         return View.OnTouchListener { touched, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -109,16 +117,21 @@ internal class ComposeOverlayWindow(
                     dismissHint()
                     dragStart = position
                     tracker.down(event.rawX, event.rawY)
+                    touched.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
                 }
 
                 MotionEvent.ACTION_MOVE -> tracker.move(event.rawX, event.rawY)
 
                 MotionEvent.ACTION_UP -> {
+                    touched.removeCallbacks(longPress)
                     tracker.up()
                     touched.performClick()
                 }
 
-                MotionEvent.ACTION_CANCEL -> tracker.cancel()
+                MotionEvent.ACTION_CANCEL -> {
+                    touched.removeCallbacks(longPress)
+                    tracker.cancel()
+                }
             }
             true
         }

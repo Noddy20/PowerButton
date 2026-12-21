@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
@@ -79,6 +80,10 @@ internal fun HomeRoute(
                 )
             }
         }
+    }
+    LifecycleStartEffect(viewModel) {
+        viewModel.dispatchEvent(HomeEvent.Started)
+        onStopOrDispose {}
     }
     val view = LocalView.current
     HomeScreen(

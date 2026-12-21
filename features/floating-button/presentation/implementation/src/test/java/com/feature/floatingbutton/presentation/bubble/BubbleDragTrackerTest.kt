@@ -9,7 +9,8 @@ class BubbleDragTrackerTest {
         touchSlop = 10f,
         onDrag = { dx, dy -> events += "drag ${dx.toInt()},${dy.toInt()}" },
         onDragEnd = { events += "end" },
-        onTap = { events += "tap" }
+        onTap = { events += "tap" },
+        onLongPress = { events += "long press" }
     )
 
     @Test
@@ -38,6 +39,26 @@ class BubbleDragTrackerTest {
         tracker.cancel()
         tracker.down(0f, 0f)
         tracker.cancel()
+
+        assertEquals(listOf("drag 50,0", "end"), events)
+    }
+
+    @Test
+    fun aLongPressIsNeitherATapNorADrag() {
+        tracker.down(100f, 100f)
+        tracker.longPress()
+        tracker.move(300f, 100f)
+        tracker.up()
+
+        assertEquals(listOf("long press"), events)
+    }
+
+    @Test
+    fun aDragIsNotALongPress() {
+        tracker.down(100f, 100f)
+        tracker.move(150f, 100f)
+        tracker.longPress()
+        tracker.up()
 
         assertEquals(listOf("drag 50,0", "end"), events)
     }
