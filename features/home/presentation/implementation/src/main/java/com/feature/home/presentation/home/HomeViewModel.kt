@@ -5,6 +5,7 @@ import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
 import com.core.logger.Logger
+import com.feature.actions.domain.haptics.HapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.ObserveServiceEnabledUseCase
@@ -20,6 +21,7 @@ internal class HomeViewModel @Inject constructor(
     private val edition: AppEdition,
     observeServiceEnabled: ObserveServiceEnabledUseCase,
     observeShownActions: ObserveShownActionsUseCase,
+    private val hapticFeedback: HapticFeedback,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
@@ -67,6 +69,12 @@ internal class HomeViewModel @Inject constructor(
     }
 
     override fun handleEffect(effect: Effect) = Unit
+
+    /**
+     * Runs [haptic], the screen's own haptic call, when a tile is tapped and the haptic feedback
+     * setting is on. It is called straight from the tap so the vibration isn't delayed.
+     */
+    fun performTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
 
     private fun run(action: Action) {
         viewModelScope.launch {

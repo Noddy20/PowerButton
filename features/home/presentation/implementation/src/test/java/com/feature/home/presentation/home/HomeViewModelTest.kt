@@ -2,6 +2,7 @@ package com.feature.home.presentation.home
 
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
+import com.feature.actions.domain.haptics.FakeHapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
@@ -21,6 +22,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val runAction = FakeRunActionUseCase()
     private val shownActions = FakeObserveShownActionsUseCase()
+    private val haptics = FakeHapticFeedback()
     private val edition = AppEdition(
         editionName = "PowerButton Pro",
         showsAds = false,
@@ -32,7 +34,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel =
             HomeViewModel(edition, runAction = {
                 runAction
-            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions, hapticFeedback = haptics)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -45,7 +47,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel =
             HomeViewModel(edition, runAction = {
                 runAction
-            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions, hapticFeedback = haptics)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -56,7 +58,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel =
             HomeViewModel(edition, runAction = {
                 runAction
-            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions, hapticFeedback = haptics)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -127,7 +129,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel =
             HomeViewModel(edition, runAction = {
                 runAction
-            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions, hapticFeedback = haptics)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
         assertTrue(viewModel.currentState.hasShortcuts)
@@ -144,7 +146,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         val viewModel =
             HomeViewModel(free, runAction = {
                 runAction
-            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions, hapticFeedback = haptics)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()
@@ -202,5 +204,17 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(Action.LOCK, Action.SCREENSHOT), viewModel.currentState.actions)
+    }
+
+    @Test
+    fun tapHapticsFollowTheSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+        var vibrations = 0
+
+        viewModel.performTapHaptic { vibrations++ }
+        haptics.isEnabled = false
+        viewModel.performTapHaptic { vibrations++ }
+
+        assertEquals(1, vibrations)
     }
 }
