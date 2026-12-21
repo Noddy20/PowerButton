@@ -8,26 +8,29 @@ import com.feature.onboarding.domain.usecase.CompleteOnboardingUseCase
 import com.feature.onboarding.domain.usecase.ShouldOfferRestrictedSettingsHelpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * Onboarding 02. "Agree and continue" is the explicit consent Play requires, and only then are
- * the system settings opened. Onboarding completes as soon as the service connects, which also
- * covers the user coming back from settings, or with "Not now". Home's service-off sheet leads
- * back here later.
+ * the system settings opened. After that, onboarding completes as soon as the service connects,
+ * which also covers the user coming back from settings, or with "Not now". The service is only
+ * watched after consent, so a service that is already on never skips the disclosure. Home's
+ * service-off sheet leads back here later.
  *
  * Where Android 13+ may block the service as a restricted setting, coming back from the
  * settings without the service on opens the help sheet once; "Can't turn it on?" reopens it.
  */
 @HiltViewModel
 internal class AccessibilityDisclosureViewModel @Inject constructor(
-    observeServiceEnabled: ObserveServiceEnabledUseCase,
+    private val observeServiceEnabled: ObserveServiceEnabledUseCase,
     private val completeOnboarding: CompleteOnboardingUseCase,
     private val shouldOfferRestrictedSettingsHelp: ShouldOfferRestrictedSettingsHelpUseCase
 ) : BaseViewModel<AccessibilityDisclosureState, AccessibilityDisclosureEvent, AccessibilityDisclosureEffect>() {
 
     private var isFinished = false
+    private var serviceWatch: Job? = null
     private var isInSystemSettings = false
     private var hasShownHelpOnReturn = false
 
@@ -35,10 +38,6 @@ internal class AccessibilityDisclosureViewModel @Inject constructor(
         // Not in createInitialState: BaseViewModel builds the initial state while it is itself
         // being constructed, before this class's constructor properties are set.
         setState { copy(offersRestrictedSettingsHelp = shouldOfferRestrictedSettingsHelp()) }
-        viewModelScope.launch {
-            observeServiceEnabled().first { it }
-            finish()
-        }
     }
 
     override fun createInitialState() = AccessibilityDisclosureState()
@@ -49,6 +48,7 @@ internal class AccessibilityDisclosureViewModel @Inject constructor(
                 setState { copy(hasAgreed = true) }
                 isInSystemSettings = true
                 dispatchEffect { AccessibilityDisclosureEffect.OpenAccessibilitySettings }
+                watchServiceAfterConsent()
             }
 
             AccessibilityDisclosureEvent.NotNowClicked -> viewModelScope.launch { finish() }
@@ -78,6 +78,14 @@ internal class AccessibilityDisclosureViewModel @Inject constructor(
         if (isFinished || !currentState.offersRestrictedSettingsHelp || hasShownHelpOnReturn) return
         hasShownHelpOnReturn = true
         setState { copy(isRestrictedSettingsHelpShown = true) }
+    }
+
+    private fun watchServiceAfterConsent() {
+        if (serviceWatch != null) return
+        serviceWatch = viewModelScope.launch {
+            observeServiceEnabled().first { it }
+            finish()
+        }
     }
 
     private suspend fun finish() {

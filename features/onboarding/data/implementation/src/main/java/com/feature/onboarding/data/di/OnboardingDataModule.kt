@@ -5,6 +5,7 @@ import android.os.Build
 import com.core.storage.preference.Preference
 import com.feature.onboarding.data.repository.OnboardingRepository
 import com.feature.onboarding.data.repository.OnboardingRepositoryImpl
+import com.feature.onboarding.data.restricted.InstallerPackageProvider
 import com.feature.onboarding.data.restricted.RestrictedSettingsRepository
 import com.feature.onboarding.data.restricted.RestrictedSettingsRepositoryImpl
 import dagger.Module
@@ -25,13 +26,8 @@ internal object OnboardingDataModule {
 
     @Provides
     fun providesRestrictedSettingsRepository(@ApplicationContext context: Context): RestrictedSettingsRepository =
-        RestrictedSettingsRepositoryImpl(Build.VERSION.SDK_INT) {
-            // minSdk is 28; getInstallSourceInfo needs 30.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getInstallerPackageName(context.packageName)
-            }
-        }
+        RestrictedSettingsRepositoryImpl(
+            Build.VERSION.SDK_INT,
+            InstallerPackageProvider(context, Build.VERSION.SDK_INT)::installerPackageName
+        )
 }
