@@ -19,4 +19,10 @@ internal class FirebaseAnalyticsLogger(private val context: Context) : Analytics
         val params = Bundle(event.params.size).apply { event.params.forEach { (key, value) -> putString(key, value) } }
         analytics.logEvent(event.name, params)
     }
+
+    /** Grants or denies analytics storage in Consent Mode. The ad signals stay denied. */
+    fun applyConsent(granted: Boolean) {
+        val status = if (granted) FirebaseAnalytics.ConsentStatus.GRANTED else FirebaseAnalytics.ConsentStatus.DENIED
+        firebase?.setConsent(mapOf(FirebaseAnalytics.ConsentType.ANALYTICS_STORAGE to status))
+    }
 }

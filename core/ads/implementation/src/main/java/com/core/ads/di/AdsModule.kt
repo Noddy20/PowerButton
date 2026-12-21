@@ -8,6 +8,7 @@ import com.core.ads.AdMobInterstitial
 import com.core.ads.AdsController
 import com.core.ads.CountingInterstitialGate
 import com.core.ads.InterstitialGate
+import com.core.analytics.AnalyticsConsent
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.core.storage.preference.Preference
 import dagger.Module
@@ -26,8 +27,9 @@ internal object AdsModule {
     fun providesAdsController(
         @ApplicationContext context: Context,
         interstitial: AdMobInterstitial,
+        analyticsConsent: AnalyticsConsent,
         dispatchers: DispatchersProvider
-    ): AdsController = AdMobAdsController(context, interstitial, dispatchers)
+    ): AdsController = AdMobAdsController(context, interstitial, analyticsConsent, dispatchers)
 
     @Provides
     @Singleton

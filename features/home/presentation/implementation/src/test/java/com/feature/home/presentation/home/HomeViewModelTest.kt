@@ -2,6 +2,7 @@ package com.feature.home.presentation.home
 
 import com.core.ads.FakeInterstitialGate
 import com.core.ads.Press
+import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.haptics.FakeHapticFeedback
@@ -39,6 +40,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     )
 
     private val interstitialGate = FakeInterstitialGate()
+    private val analyticsConsent = FakeAnalyticsConsent()
 
     private fun newViewModel(edition: AppEdition = this.edition) = HomeViewModel(
         edition = edition,
@@ -49,7 +51,8 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         showHiddenFloatingButton = showHidden,
         hapticFeedback = haptics,
         runAction = { runAction },
-        interstitialGate = interstitialGate
+        interstitialGate = interstitialGate,
+        analyticsConsent = analyticsConsent
     )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
@@ -85,6 +88,20 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         serviceEnabled.isEnabled.value = false
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
+    }
+
+    @Test
+    fun theOptInCardShowsWhileUnansweredAndSavesTheAnswer() = runTest(mainCoroutineRule.testDispatcher) {
+        analyticsConsent.isOptInPending.value = true
+        val (viewModel, _) = viewModelWithEffects()
+        runCurrent()
+        assertTrue(viewModel.currentState.isAnalyticsOptInShown)
+
+        viewModel.dispatchEvent(HomeEvent.AnalyticsOptInAnswered(allow = true))
+        runCurrent()
+
+        assertTrue(analyticsConsent.isGranted.value)
+        assertFalse(viewModel.currentState.isAnalyticsOptInShown)
     }
 
     @Test

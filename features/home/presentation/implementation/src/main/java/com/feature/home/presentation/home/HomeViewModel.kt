@@ -3,6 +3,7 @@ package com.feature.home.presentation.home
 import androidx.lifecycle.viewModelScope
 import com.core.ads.InterstitialGate
 import com.core.ads.Press
+import com.core.analytics.AnalyticsConsent
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -32,10 +33,14 @@ internal class HomeViewModel @Inject constructor(
     private val hapticFeedback: HapticFeedback,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>,
-    private val interstitialGate: InterstitialGate
+    private val interstitialGate: InterstitialGate,
+    private val analyticsConsent: AnalyticsConsent
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
+        viewModelScope.launch {
+            analyticsConsent.isOptInPending.collect { pending -> setState { copy(isAnalyticsOptInShown = pending) } }
+        }
         setState {
             copy(
                 title = edition.editionName,
@@ -96,6 +101,8 @@ internal class HomeViewModel @Inject constructor(
             HomeEvent.WidgetPinUnsupported -> setState { copy(isWidgetHelpShown = true) }
 
             HomeEvent.WidgetHelpDismissed -> setState { copy(isWidgetHelpShown = false) }
+
+            is HomeEvent.AnalyticsOptInAnswered -> viewModelScope.launch { analyticsConsent.setGranted(event.allow) }
         }
     }
 

@@ -173,6 +173,9 @@ internal fun HomeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (state.isAnalyticsOptInShown) {
+                AnalyticsOptInCard(onAnswer = { onEvent(HomeEvent.AnalyticsOptInAnswered(it)) })
+            }
             ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
             if (state.hasShortcuts) {
                 ShortcutsSection(isFloatingButtonOn = state.isFloatingButtonOn, onEvent = onEvent)
@@ -231,6 +234,17 @@ private fun HomeScreenLightPreview() {
 private fun HomeScreenProPreview() {
     PowerButtonTheme(darkTheme = false) {
         HomeScreen(state = HomeState(title = "PowerButton Pro", hasShortcuts = true), onEvent = {})
+    }
+}
+
+@Preview(name = "Pro, opt-in region", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenOptInPreview() {
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(
+            state = HomeState(title = "PowerButton Pro", hasShortcuts = true, isAnalyticsOptInShown = true),
+            onEvent = {}
+        )
     }
 }
 

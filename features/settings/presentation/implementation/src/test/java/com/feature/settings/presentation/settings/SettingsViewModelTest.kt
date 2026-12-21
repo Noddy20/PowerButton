@@ -1,6 +1,7 @@
 package com.feature.settings.presentation.settings
 
 import com.core.ads.FakeAdsController
+import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
@@ -37,6 +38,7 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val startOnBoot = FakeObserveStartOnBootUseCase()
     private val setStartOnBoot = FakeSetStartOnBootUseCase()
     private val adsController = FakeAdsController()
+    private val analyticsConsent = FakeAnalyticsConsent()
 
     private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
 
@@ -52,7 +54,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         setBubbleSize = setBubbleSize,
         observeStartOnBoot = startOnBoot,
         setStartOnBoot = setStartOnBoot,
-        adsController = adsController
+        adsController = adsController,
+        analyticsConsent = analyticsConsent
     )
 
     @Test
@@ -237,6 +240,20 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         viewModel.dispatchEvent(SettingsEvent.PrivacyOptionsClicked)
         runCurrent()
         assertEquals(listOf<SettingsEffect>(SettingsEffect.ShowPrivacyOptions), effects)
+    }
+
+    @Test
+    fun theAnalyticsSwitchFollowsAndSavesTheConsent() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.currentState.hasAnalyticsSwitch)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = true))
+        runCurrent()
+
+        assertTrue(analyticsConsent.isGranted.value)
+        assertTrue(viewModel.currentState.isAnalyticsOn)
     }
 
     @Test
