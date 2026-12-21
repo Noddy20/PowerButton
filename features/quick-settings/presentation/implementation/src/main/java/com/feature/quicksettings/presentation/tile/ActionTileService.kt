@@ -27,6 +27,9 @@ internal abstract class ActionTileService : TileService() {
 
     protected abstract val action: Action
 
+    // For tests: [action] is protected.
+    internal val tileAction: Action get() = action
+
     private lateinit var scope: CoroutineScope
     private lateinit var clicks: TileClicks
 
