@@ -41,6 +41,7 @@ internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsVie
             when (effect) {
                 SettingsEffect.OpenBatteryOptimizationSettings -> context.openBatteryOptimizationSettings()
                 SettingsEffect.OpenManufacturerBatterySteps -> context.openUrl(dontKillMyAppUrl(Build.MANUFACTURER))
+                is SettingsEffect.OpenUrl -> context.openUrl(effect.url)
             }
         }
     }

@@ -73,11 +73,13 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.BatteryHelpDismissed -> setState { copy(isBatteryHelpShown = false) }
 
-            // Not handled yet: the floating button and the about links come next.
+            SettingsEvent.SourceCodeClicked -> dispatchEffect { SettingsEffect.OpenUrl(SOURCE_CODE_URL) }
+
+            SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
+
+            // Not handled yet: the floating button comes with its own feature.
             is SettingsEvent.FloatingButtonToggled,
-            is SettingsEvent.StartOnBootToggled,
-            SettingsEvent.SourceCodeClicked,
-            SettingsEvent.PrivacyClicked -> Unit
+            is SettingsEvent.StartOnBootToggled -> Unit
         }
     }
 

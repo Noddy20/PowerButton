@@ -137,6 +137,26 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         )
     }
 
+    @Test
+    fun theAboutRowsOpenTheRepositoryAndThePrivacyPolicy() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+
+        viewModel.dispatchEvent(SettingsEvent.SourceCodeClicked)
+        viewModel.dispatchEvent(SettingsEvent.PrivacyClicked)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                SettingsEffect.OpenUrl("https://github.com/Noddy20/PowerButton"),
+                SettingsEffect.OpenUrl("https://noddy20.github.io/PowerButton/privacy")
+            ),
+            effects
+        )
+    }
+
     private fun edition(hasShortcuts: Boolean) = AppEdition(
         editionName = "PowerButton",
         showsAds = !hasShortcuts,

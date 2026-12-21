@@ -58,4 +58,6 @@ internal sealed interface SettingsEffect : Effect {
 
     /** dontkillmyapp.com's steps for this phone's manufacturer. */
     data object OpenManufacturerBatterySteps : SettingsEffect
+
+    data class OpenUrl(val url: String) : SettingsEffect
 }
