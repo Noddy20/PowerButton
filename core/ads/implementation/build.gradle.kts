@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.convention.implementation)
     alias(libs.plugins.lib.compose)
     alias(libs.plugins.lib.coroutines)
+    alias(libs.plugins.lib.lifecycle)
 }
 
 dependencies {

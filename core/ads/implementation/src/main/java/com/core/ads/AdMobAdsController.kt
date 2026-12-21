@@ -3,7 +3,9 @@ package com.core.ads
 import android.app.Activity
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.logger.Logger
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.google.android.gms.ads.MobileAds
@@ -48,7 +50,10 @@ internal class AdMobAdsController(private val context: Context, dispatchers: Dis
     }
 
     @Composable
-    override fun Banner(modifier: Modifier) = Unit
+    override fun Banner(modifier: Modifier) {
+        val canLoad by canLoadAds.collectAsStateWithLifecycle()
+        if (canLoad) AdMobBanner(modifier)
+    }
 
     private fun onConsentFormDone(error: FormError?) {
         if (error != null) Logger.w("Consent form: ${error.errorCode} ${error.message}")

@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.ads.AdsController
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
@@ -57,6 +58,7 @@ private const val PREVIEW_TITLE = "PowerButton"
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
     onOpenSettings: () -> Unit,
+    adsController: AdsController,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -110,7 +112,8 @@ internal fun HomeRoute(
             viewModel.dispatchEvent(event)
         },
         modifier = modifier,
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        banner = { adsController.Banner(Modifier) }
     )
     if (state.isServiceOffSheetShown) {
         ServiceOffSheet(
@@ -126,13 +129,17 @@ internal fun HomeRoute(
     }
 }
 
-/** Home: the title, a hint and the action tiles in two columns. */
+/**
+ * Home: the title, a hint and the action tiles in two columns. [banner] is the ad slot under the
+ * title, kept away from the tiles; it's empty in the builds without ads.
+ */
 @Composable
 internal fun HomeScreen(
     state: HomeState,
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    banner: @Composable () -> Unit = {}
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
@@ -160,6 +167,7 @@ internal fun HomeScreen(
                     )
                 }
             }
+            banner()
             Text(
                 text = stringResource(R.string.home_hint),
                 style = MaterialTheme.typography.bodyMedium,
