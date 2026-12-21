@@ -143,6 +143,26 @@ The Play job is skipped until you turn it on.
 
 Starting the workflow by hand also lets you pick the track for that run.
 
+### 3. Firebase and AdMob config (Play builds)
+
+The Play builds read their Firebase and AdMob values at build time; the repo
+holds none of them. They aren't secret, since they ship inside the APK, but
+keeping them out stops forks and local builds from sending events to our
+Firebase project or serving our ad units.
+
+- **Locally:** copy `play.properties.example` to `play.properties` (git-ignored)
+  and fill in the values you need.
+- **CI:** add the same names as secrets in the `release` environment:
+  `FIREBASE_APP_ID_FREE`, `FIREBASE_APP_ID_PAID`, `FIREBASE_SENDER_ID`,
+  `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `ADMOB_APP_ID`,
+  `ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID`.
+
+Without them every variant still builds: Firebase stays off, and debug builds
+always use Google's test ad IDs. Only packaging a playFree release stops,
+because it must not ship without the real ad IDs. The fdroid build reads none
+of these values. There is no `google-services.json` and no Google Gradle
+plugin: Firebase is configured from string resources the build generates.
+
 ## Claude code review
 
 `claude-review.yml` uses a Claude subscription (Pro or higher) instead of an
