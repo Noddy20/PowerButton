@@ -45,4 +45,14 @@ class FloatingButtonSettingsRepositoryImplTest {
         assertEquals(BubbleSize.LARGE, repository.bubbleSize.first())
         assertEquals("LARGE", preference.values.value["bubble_size"])
     }
+
+    @Test
+    fun startOnBootIsOnUntilTurnedOff() = runTest {
+        assertTrue(repository.isStartOnBoot.first())
+
+        repository.setStartOnBoot(false)
+
+        assertFalse(repository.isStartOnBoot.first())
+        assertEquals(false, preference.values.value["start_on_boot"])
+    }
 }

@@ -38,4 +38,11 @@ class FloatingButtonEnabledUseCasesTest {
 
         assertEquals(BubbleSize.SMALL, ObserveBubbleSizeUseCaseImpl(repository)().first())
     }
+
+    @Test
+    fun startOnBootIsReadAndSaved() = runTest {
+        SetStartOnBootUseCaseImpl(repository)(false)
+
+        assertFalse(ObserveStartOnBootUseCaseImpl(repository)().first())
+    }
 }

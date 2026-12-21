@@ -8,10 +8,12 @@ import com.feature.settings.domain.usecase.ObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.ObserveStartOnBootUseCase
 import com.feature.settings.domain.usecase.SetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
+import com.feature.settings.domain.usecase.SetStartOnBootUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -26,7 +28,9 @@ internal class SettingsViewModel @Inject constructor(
     observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
     private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
     observeBubbleSize: ObserveBubbleSizeUseCase,
-    private val setBubbleSize: SetBubbleSizeUseCase
+    private val setBubbleSize: SetBubbleSizeUseCase,
+    observeStartOnBoot: ObserveStartOnBootUseCase,
+    private val setStartOnBoot: SetStartOnBootUseCase
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
@@ -44,6 +48,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeBubbleSize().collect { size -> setState { copy(bubbleSize = size) } }
+        }
+        viewModelScope.launch {
+            observeStartOnBoot().collect { on -> setState { copy(isStartOnBootOn = on) } }
         }
     }
 
@@ -106,8 +113,7 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.BubbleSizePickerDismissed -> setState { copy(isBubbleSizePickerShown = false) }
 
-            // Not handled yet: starting on boot comes with its own change.
-            is SettingsEvent.StartOnBootToggled -> Unit
+            is SettingsEvent.StartOnBootToggled -> viewModelScope.launch { setStartOnBoot(event.isOn) }
         }
     }
 

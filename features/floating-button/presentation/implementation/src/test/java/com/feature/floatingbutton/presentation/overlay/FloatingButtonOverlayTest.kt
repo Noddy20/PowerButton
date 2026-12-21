@@ -5,6 +5,7 @@ import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.haptics.FakeHapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.usecase.FakeRunActionUseCase
+import com.feature.floatingbutton.data.boot.FakeBootCountRepository
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.data.bubble.FakeBubbleHintRepository
@@ -24,6 +25,8 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
     private val runAction = FakeRunActionUseCase()
     private val haptics = FakeHapticFeedback()
     private val shownActions = FakeObserveShownActionsUseCase()
+    private val bootCounts = FakeBootCountRepository()
+    private var deviceBootCount: Int? = 5
     private val windows = mutableListOf<RecordingWindow>()
     private val service = mock<AccessibilityService>()
 
@@ -34,6 +37,8 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         runAction = runAction,
         hapticFeedback = haptics,
         observeShownActions = shownActions,
+        bootCounts = bootCounts,
+        bootCount = { deviceBootCount },
         windowFactory = { _, callbacks -> RecordingWindow(callbacks).also(windows::add) },
         dispatchers = dispatchersProvider
     )
@@ -178,6 +183,55 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(BubbleSize.MEDIUM, BubbleSize.LARGE), windows.single().sizes)
+    }
+
+    @Test
+    fun aRestartWithStartOnBootOffHidesTheBubble() = runTest(mainCoroutineRule.testDispatcher) {
+        settings.setEnabled(true)
+        settings.setStartOnBoot(false)
+        bootCounts.count = 4
+
+        overlay().onConnected(service)
+        runCurrent()
+
+        assertEquals(true, settings.isBubbleHidden.value)
+        assertEquals(listOf("hide"), windows.single().calls)
+        assertEquals(5, bootCounts.count)
+    }
+
+    @Test
+    fun aRestartWithStartOnBootOnShowsTheBubble() = runTest(mainCoroutineRule.testDispatcher) {
+        settings.setEnabled(true)
+        bootCounts.count = 4
+
+        overlay().onConnected(service)
+        runCurrent()
+
+        assertEquals(false, settings.isBubbleHidden.value)
+        assertEquals(listOf("show"), windows.single().calls)
+    }
+
+    @Test
+    fun reconnectingWithoutARestartKeepsTheBubble() = runTest(mainCoroutineRule.testDispatcher) {
+        settings.setEnabled(true)
+        settings.setStartOnBoot(false)
+        bootCounts.count = 5
+
+        overlay().onConnected(service)
+        runCurrent()
+
+        assertEquals(false, settings.isBubbleHidden.value)
+    }
+
+    @Test
+    fun theFirstConnectionOnlyRemembersTheBootCount() = runTest(mainCoroutineRule.testDispatcher) {
+        settings.setStartOnBoot(false)
+
+        overlay().onConnected(service)
+        runCurrent()
+
+        assertEquals(false, settings.isBubbleHidden.value)
+        assertEquals(5, bootCounts.count)
     }
 
     /** Records show and hide calls. It is only meaningful in this test, so it stays private here. */

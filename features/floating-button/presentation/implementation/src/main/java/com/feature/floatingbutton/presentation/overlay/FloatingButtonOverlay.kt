@@ -6,6 +6,7 @@ import com.feature.actions.data.service.ServiceSessionListener
 import com.feature.actions.domain.haptics.HapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.usecase.RunActionUseCase
+import com.feature.floatingbutton.data.boot.BootCountRepository
 import com.feature.floatingbutton.data.bubble.BubbleHintRepository
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
@@ -34,6 +35,8 @@ internal class FloatingButtonOverlay(
     private val runAction: RunActionUseCase,
     private val hapticFeedback: HapticFeedback,
     private val observeShownActions: ObserveShownActionsUseCase,
+    private val bootCounts: BootCountRepository,
+    private val bootCount: BootCount,
     private val windowFactory: OverlayWindowFactory,
     private val dispatchers: DispatchersProvider
 ) : ServiceSessionListener {
@@ -72,6 +75,7 @@ internal class FloatingButtonOverlay(
         scope.launch { observeShownActions().collect { shown = it } }
         scope.launch { settings.bubbleSize.collect(overlay::setBubbleSize) }
         scope.launch {
+            hideIfRestartedWithoutStartOnBoot(service)
             combine(settings.isEnabled, settings.isBubbleHidden) { enabled, hidden -> enabled && !hidden }
                 .distinctUntilChanged()
                 .collect { shown ->
@@ -84,6 +88,18 @@ internal class FloatingButtonOverlay(
                     }
                 }
         }
+    }
+
+    /**
+     * The system reconnects the service after a restart, which would bring the bubble back. With
+     * start on boot off, a boot count that changed since the last connection hides the bubble
+     * until the app is opened, the same as a long-press does.
+     */
+    private suspend fun hideIfRestartedWithoutStartOnBoot(service: AccessibilityService) {
+        val current = bootCount.read(service) ?: return
+        val last = bootCounts.lastBootCount()
+        if (last != null && last != current && !settings.isStartOnBoot.first()) settings.setBubbleHidden(true)
+        bootCounts.setLastBootCount(current)
     }
 
     override fun onDisconnected() {

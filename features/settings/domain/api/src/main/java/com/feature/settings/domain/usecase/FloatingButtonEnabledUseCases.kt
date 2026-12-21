@@ -11,3 +11,12 @@ interface ObserveFloatingButtonEnabledUseCase {
 interface SetFloatingButtonEnabledUseCase {
     suspend operator fun invoke(enabled: Boolean)
 }
+
+/** Whether the floating button comes back after the phone restarts; on by default. */
+interface ObserveStartOnBootUseCase {
+    operator fun invoke(): Flow<Boolean>
+}
+
+interface SetStartOnBootUseCase {
+    suspend operator fun invoke(enabled: Boolean)
+}
