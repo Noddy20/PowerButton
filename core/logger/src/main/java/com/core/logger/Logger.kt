@@ -8,6 +8,18 @@ import android.util.Log
 
 object Logger {
 
+    /**
+     * Receives every error logged with [e], so the Play builds can report it as a non-fatal crash.
+     * Set once at app start; null (the default) sends errors nowhere but Logcat.
+     */
+    @Volatile
+    var errorListener: ErrorListener? = null
+
+    /** See [errorListener]. */
+    fun interface ErrorListener {
+        fun onError(message: String?, t: Throwable?)
+    }
+
     @JvmStatic
     fun d(message: String): Int = getLogSourceInfo().let { (tag, source) ->
         Log.d(tag, "$source : $message")
@@ -20,11 +32,13 @@ object Logger {
 
     @JvmStatic
     fun e(message: String, t: Throwable? = null): Int = getLogSourceInfo().let { (tag, source) ->
+        errorListener?.onError(message, t)
         Log.e(tag, "$source : $message :", t)
     }
 
     @JvmStatic
     fun e(t: Throwable? = null): Int = getLogSourceInfo().let { (tag, source) ->
+        errorListener?.onError(null, t)
         Log.e(tag, "$source : ", t)
     }
 
