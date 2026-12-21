@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BubblePlacementTest {
-    private val placement = BubblePlacement(bubbleWidth = 200, bubbleHeight = 200)
+    private val placement = BubblePlacement(width = 200, height = 200)
     private val portrait = ScreenSize(width = 1080, height = 2200)
     private val landscape = ScreenSize(width = 2200, height = 1080)
 

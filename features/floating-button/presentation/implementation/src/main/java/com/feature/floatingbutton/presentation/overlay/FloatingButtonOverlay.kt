@@ -3,9 +3,14 @@ package com.feature.floatingbutton.presentation.overlay
 import android.accessibilityservice.AccessibilityService
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.service.ServiceSessionListener
+import com.feature.actions.domain.haptics.HapticFeedback
+import com.feature.actions.domain.model.Action
+import com.feature.actions.domain.usecase.RunActionUseCase
 import com.feature.floatingbutton.data.bubble.BubbleHintRepository
+import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
+import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -14,7 +19,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Shows the floating button while the service is connected and the floating button setting is on.
+ * Shows the floating button while the service is connected and the floating button setting is on,
+ * and runs the actions tapped in its panel.
  * The window comes from the service, so it needs neither SYSTEM_ALERT_WINDOW nor a foreground
  * service. Both callbacks run on the main thread.
  */
@@ -22,18 +28,38 @@ internal class FloatingButtonOverlay(
     private val settings: FloatingButtonSettingsRepository,
     private val positions: BubblePositionRepository,
     private val hints: BubbleHintRepository,
+    private val runAction: RunActionUseCase,
+    private val hapticFeedback: HapticFeedback,
+    private val observeShownActions: ObserveShownActionsUseCase,
     private val windowFactory: OverlayWindowFactory,
     private val dispatchers: DispatchersProvider
 ) : ServiceSessionListener {
 
     private var session: CoroutineScope? = null
     private var window: OverlayWindow? = null
+    private var shown: List<Action> = Action.entries
 
     override fun onConnected(service: AccessibilityService) {
         onDisconnected()
         val scope = CoroutineScope(SupervisorJob() + dispatchers.main).also { session = it }
-        val overlay = windowFactory.create(service) { moved -> scope.launch { positions.save(moved) } }
+        val overlay = windowFactory.create(
+            service,
+            object : OverlayCallbacks {
+                override val shownActions: List<Action> get() = shown
+
+                override fun onMoved(position: BubblePosition) {
+                    scope.launch { positions.save(position) }
+                }
+
+                override fun onAction(action: Action) {
+                    scope.launch { runAction(action) }
+                }
+
+                override fun onTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
+            }
+        )
         window = overlay
+        scope.launch { observeShownActions().collect { shown = it } }
         scope.launch {
             settings.isEnabled.distinctUntilChanged().collect { enabled ->
                 if (enabled) {

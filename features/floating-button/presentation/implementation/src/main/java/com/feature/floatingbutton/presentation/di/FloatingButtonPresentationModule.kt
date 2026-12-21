@@ -2,11 +2,14 @@ package com.feature.floatingbutton.presentation.di
 
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.service.ServiceSessionListener
+import com.feature.actions.domain.haptics.HapticFeedback
+import com.feature.actions.domain.usecase.RunActionUseCase
 import com.feature.floatingbutton.data.bubble.BubbleHintRepository
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import com.feature.floatingbutton.presentation.overlay.ComposeOverlayWindow
 import com.feature.floatingbutton.presentation.overlay.FloatingButtonOverlay
+import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,6 +28,18 @@ internal object FloatingButtonPresentationModule {
         settings: FloatingButtonSettingsRepository,
         positions: BubblePositionRepository,
         hints: BubbleHintRepository,
+        runAction: RunActionUseCase,
+        hapticFeedback: HapticFeedback,
+        observeShownActions: ObserveShownActionsUseCase,
         dispatchers: DispatchersProvider
-    ): ServiceSessionListener = FloatingButtonOverlay(settings, positions, hints, ::ComposeOverlayWindow, dispatchers)
+    ): ServiceSessionListener = FloatingButtonOverlay(
+        settings = settings,
+        positions = positions,
+        hints = hints,
+        runAction = runAction,
+        hapticFeedback = hapticFeedback,
+        observeShownActions = observeShownActions,
+        windowFactory = ::ComposeOverlayWindow,
+        dispatchers = dispatchers
+    )
 }

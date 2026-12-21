@@ -1,6 +1,7 @@
 package com.feature.floatingbutton.presentation.overlay
 
 import android.accessibilityservice.AccessibilityService
+import com.feature.actions.domain.model.Action
 import com.feature.floatingbutton.data.bubble.BubblePosition
 
 /** The floating button's window over other apps. */
@@ -14,10 +15,22 @@ internal interface OverlayWindow {
     fun hide()
 }
 
-/**
- * Makes the overlay window for a connected service, whose WindowManager can add accessibility
- * overlays. The window calls [onMoved] with the snapped position after each drag.
- */
+/** What the window reports back to the overlay, which owns storage and the actions. */
+internal interface OverlayCallbacks {
+    /** The actions the panel shows, as picked in Settings. */
+    val shownActions: List<Action>
+
+    /** The bubble was dragged and snapped to [position]. */
+    fun onMoved(position: BubblePosition)
+
+    /** An action in the panel was tapped; the panel has collapsed. */
+    fun onAction(action: Action)
+
+    /** Runs [haptic], the window's own haptic call, if the haptic feedback setting is on. */
+    fun onTapHaptic(haptic: () -> Unit)
+}
+
+/** Makes the overlay window for a connected service, whose WindowManager can add accessibility overlays. */
 internal fun interface OverlayWindowFactory {
-    fun create(service: AccessibilityService, onMoved: (BubblePosition) -> Unit): OverlayWindow
+    fun create(service: AccessibilityService, callbacks: OverlayCallbacks): OverlayWindow
 }

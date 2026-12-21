@@ -5,6 +5,7 @@ import android.content.ComponentCallbacks
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -24,11 +25,11 @@ import com.feature.floatingbutton.presentation.bubble.ScreenSize
 /**
  * The overlay as a ComposeView in a TYPE_ACCESSIBILITY_OVERLAY window of [service]. Dragging moves
  * the window, release snaps it to the nearer side and reports it to [onMoved], and a rotation or
- * resize keeps it on the same side.
+ * resize keeps it on the same side. A tap swaps the bubble for the expanded panel.
  */
 internal class ComposeOverlayWindow(
     private val service: AccessibilityService,
-    private val onMoved: (BubblePosition) -> Unit
+    private val callbacks: OverlayCallbacks
 ) : OverlayWindow {
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
@@ -38,6 +39,7 @@ internal class ComposeOverlayWindow(
     private var position = BubblePosition(0, 0)
     private val touchCount = mutableIntStateOf(0)
     private var hint: HintWindow? = null
+    private val panel = PanelWindow(service, windowManager)
 
     private val configurationCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
@@ -80,6 +82,7 @@ internal class ComposeOverlayWindow(
     override fun hide() {
         val shown = view ?: return
         dismissHint()
+        panel.hide()
         service.unregisterComponentCallbacks(configurationCallbacks)
         windowManager.removeView(shown)
         view = null
@@ -97,8 +100,7 @@ internal class ComposeOverlayWindow(
             touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat(),
             onDrag = { dx, dy -> moveTo(placement().dragged(dragStart, dx, dy, screen())) },
             onDragEnd = ::settle,
-            // The panel that a tap opens isn't built yet.
-            onTap = {}
+            onTap = ::expand
         )
         return View.OnTouchListener { touched, event ->
             when (event.actionMasked) {
@@ -125,8 +127,36 @@ internal class ComposeOverlayWindow(
     private fun settle() {
         val snapped = placement().snapped(position, screen())
         moveTo(snapped)
-        onMoved(snapped)
+        callbacks.onMoved(snapped)
     }
+
+    private fun expand() {
+        val bubble = view ?: return
+        dismissHint()
+        tapHaptic(bubble)
+        val bubbleOnRight = position.x > 0
+        val anchorCenterY = position.y + placement().height / 2
+        bubble.visibility = View.GONE
+        panel.show(
+            actions = callbacks.shownActions,
+            onRight = bubbleOnRight,
+            anchorCenterY = anchorCenterY,
+            onAction = { action ->
+                panel.shownView?.let(::tapHaptic)
+                collapse()
+                callbacks.onAction(action)
+            },
+            onClose = ::collapse
+        )
+    }
+
+    private fun collapse() {
+        panel.hide()
+        view?.visibility = View.VISIBLE
+    }
+
+    private fun tapHaptic(target: View) =
+        callbacks.onTapHaptic { target.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
 
     private fun moveTo(target: BubblePosition) {
         position = target
