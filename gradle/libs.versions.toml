@@ -11,6 +11,7 @@ composeBom = "2026.12.00"
 glance = "1.2.0"
 playServicesAds = "25.6.0"
 ump = "4.0.0"
+firebaseBom = "35.3.0"
 navigation3 = "1.2.2"
 ksp = "2.3.16"
 hilt = "2.61"
@@ -44,6 +45,8 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 
 # Compose
 google-play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 google-ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }

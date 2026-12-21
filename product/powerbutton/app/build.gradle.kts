@@ -175,6 +175,10 @@ dependencies {
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
 
+    // Firebase Analytics is only in the Play builds; fdroid binds NoAnalytics.
+    "playFreeImplementation"(projects.core.analytics.implementation)
+    "playPaidImplementation"(projects.core.analytics.implementation)
+
     // Ads (AdMob and UMP) are only in playFree; playPaid and fdroid bind NoAdsController.
     "playFreeImplementation"(projects.core.ads.implementation)
 

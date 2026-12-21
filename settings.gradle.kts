@@ -83,7 +83,7 @@ modules {
         }
 
         parentModule("analytics") {
-            mainModules("api")
+            mainModules("api", "implementation")
         }
 
         parentModule("ads") {
