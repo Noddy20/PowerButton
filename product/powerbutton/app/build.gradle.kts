@@ -81,6 +81,7 @@ dependencies {
     implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)
+    implementation(projects.core.startup)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)

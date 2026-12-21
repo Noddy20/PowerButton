@@ -70,6 +70,7 @@ modules {
         mainModules("date-time-utils")
         mainModules("design-system")
         mainModules("edition")
+        mainModules("startup")
 
         parentModule("multi-threading") {
             mainModules("api", "implementation")
