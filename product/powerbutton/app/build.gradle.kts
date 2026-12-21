@@ -99,4 +99,6 @@ dependencies {
     implementation(projects.features.floatingButton.data.api)
     "playPaidImplementation"(projects.features.floatingButton.data.implementation)
     "fdroidImplementation"(projects.features.floatingButton.data.implementation)
+    "playPaidImplementation"(projects.features.floatingButton.presentation.implementation)
+    "fdroidImplementation"(projects.features.floatingButton.presentation.implementation)
 }
