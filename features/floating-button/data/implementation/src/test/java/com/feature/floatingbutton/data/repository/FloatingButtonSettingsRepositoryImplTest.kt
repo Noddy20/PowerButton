@@ -1,0 +1,27 @@
+package com.feature.floatingbutton.data.repository
+
+import com.core.storage.preference.FakePreference
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FloatingButtonSettingsRepositoryImplTest {
+    private val preference = FakePreference()
+    private val repository = FloatingButtonSettingsRepositoryImpl(preference)
+
+    @Test
+    fun isOffAtFirst() = runTest {
+        assertFalse(repository.isEnabled.first())
+    }
+
+    @Test
+    fun setEnabledIsStoredUnderFloatingEnabled() = runTest {
+        repository.setEnabled(true)
+
+        assertTrue(repository.isEnabled.first())
+        assertEquals(mapOf("floating_enabled" to true), preference.values.value)
+    }
+}

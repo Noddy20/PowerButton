@@ -101,6 +101,9 @@ modules {
             parentModule("domain") { mainModules("api", "implementation") }
             parentModule("presentation") { mainModules("api") }
         }
+        parentModule("floating-button") {
+            parentModule("data") { mainModules("api", "implementation") }
+        }
         parentModule("home") {
             parentModule("presentation") { mainModules("api", "implementation") }
         }

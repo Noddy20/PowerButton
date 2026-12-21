@@ -93,4 +93,10 @@ dependencies {
     implementation(projects.features.settings.presentation.implementation)
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
+
+    // The floating button, tiles and widget are only in playPaid and fdroid; playFree binds
+    // stand-ins for their contracts in its own source set.
+    implementation(projects.features.floatingButton.data.api)
+    "playPaidImplementation"(projects.features.floatingButton.data.implementation)
+    "fdroidImplementation"(projects.features.floatingButton.data.implementation)
 }
