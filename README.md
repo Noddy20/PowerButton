@@ -82,8 +82,10 @@ and KSP are grouped so they move together. To check right away, open
 
 ## Release and Google Play
 
-`.github/workflows/release.yml` builds a signed AAB and APK, attaches them to a
-GitHub release, and can upload the AAB to Google Play. It runs when you push a
+`.github/workflows/release.yml` builds signed AABs and APKs of both Play apps,
+PowerButton (`playFree`, `com.nnk.powerbutton`) and PowerButton Pro
+(`playPaid`, `com.nnk.powerbutton.pro`), attaches them to a GitHub release, and
+can upload each AAB to its own app on Google Play. It runs when you push a
 version tag, or by hand from the Actions tab:
 
 ```bash
@@ -124,11 +126,11 @@ job stops and names it.
 
 The Play job is skipped until you turn it on.
 
-1. Create the app in Play Console and upload its first AAB by hand. Play
+1. Create both apps in Play Console and upload each one's first AAB by hand. Play
    doesn't accept API uploads until the app exists. Turn on Play App Signing.
 2. In Google Cloud, create a service account with a JSON key. In Play Console,
    under **Users and permissions**, invite it with release permissions for
-   the app.
+   both apps.
 3. Add the JSON key as the `PLAY_SERVICE_ACCOUNT_JSON` secret in the `release`
    environment.
 4. Add these variables under **Settings → Secrets and variables → Actions →
