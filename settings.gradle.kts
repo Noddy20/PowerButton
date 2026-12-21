@@ -82,6 +82,10 @@ modules {
             parentModule("presentation") { mainModules("api") }
         }
 
+        parentModule("analytics") {
+            mainModules("api")
+        }
+
         parentModule("ads") {
             mainModules("api", "implementation")
         }

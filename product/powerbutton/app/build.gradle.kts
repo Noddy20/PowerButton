@@ -161,6 +161,7 @@ dependencies {
     implementation(projects.core.edition)
     implementation(projects.core.startup)
     implementation(projects.core.ads.api)
+    implementation(projects.core.analytics.api)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)
