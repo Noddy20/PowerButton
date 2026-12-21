@@ -1,0 +1,52 @@
+package com.feature.floatingbutton.presentation.bubble
+
+import kotlin.math.hypot
+
+/**
+ * Tells a drag from a tap on the bubble, in raw screen coordinates. They don't move with the
+ * bubble's window, so each move is measured from where the finger went down.
+ *
+ * @param touchSlop how far, in pixels, the finger travels before a touch counts as a drag.
+ * @param onDrag the total movement since the finger went down, while dragging.
+ * @param onDragEnd the finger lifted after a drag.
+ * @param onTap the finger lifted without dragging.
+ */
+internal class BubbleDragTracker(
+    private val touchSlop: Float,
+    private val onDrag: (dx: Float, dy: Float) -> Unit,
+    private val onDragEnd: () -> Unit,
+    private val onTap: () -> Unit
+) {
+    private var downX = 0f
+    private var downY = 0f
+    private var isDown = false
+    private var isDragging = false
+
+    fun down(rawX: Float, rawY: Float) {
+        downX = rawX
+        downY = rawY
+        isDown = true
+        isDragging = false
+    }
+
+    fun move(rawX: Float, rawY: Float) {
+        if (!isDown) return
+        val dx = rawX - downX
+        val dy = rawY - downY
+        if (!isDragging && hypot(dx, dy) > touchSlop) isDragging = true
+        if (isDragging) onDrag(dx, dy)
+    }
+
+    fun up() {
+        if (!isDown) return
+        isDown = false
+        if (isDragging) onDragEnd() else onTap()
+    }
+
+    /** The system took the touch away: a drag still settles, and nothing counts as a tap. */
+    fun cancel() {
+        if (!isDown) return
+        isDown = false
+        if (isDragging) onDragEnd()
+    }
+}

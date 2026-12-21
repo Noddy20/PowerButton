@@ -2,6 +2,7 @@ package com.feature.floatingbutton.presentation.di
 
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.service.ServiceSessionListener
+import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import com.feature.floatingbutton.presentation.overlay.ComposeOverlayWindow
 import com.feature.floatingbutton.presentation.overlay.FloatingButtonOverlay
@@ -21,6 +22,7 @@ internal object FloatingButtonPresentationModule {
     @IntoSet
     fun providesFloatingButtonOverlay(
         settings: FloatingButtonSettingsRepository,
+        positions: BubblePositionRepository,
         dispatchers: DispatchersProvider
-    ): ServiceSessionListener = FloatingButtonOverlay(settings, ::ComposeOverlayWindow, dispatchers)
+    ): ServiceSessionListener = FloatingButtonOverlay(settings, positions, ::ComposeOverlayWindow, dispatchers)
 }

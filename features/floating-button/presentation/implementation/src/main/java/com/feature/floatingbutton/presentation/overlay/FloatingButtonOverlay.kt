@@ -3,11 +3,13 @@ package com.feature.floatingbutton.presentation.overlay
 import android.accessibilityservice.AccessibilityService
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.service.ServiceSessionListener
+import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
  */
 internal class FloatingButtonOverlay(
     private val settings: FloatingButtonSettingsRepository,
+    private val positions: BubblePositionRepository,
     private val windowFactory: OverlayWindowFactory,
     private val dispatchers: DispatchersProvider
 ) : ServiceSessionListener {
@@ -26,12 +29,12 @@ internal class FloatingButtonOverlay(
 
     override fun onConnected(service: AccessibilityService) {
         onDisconnected()
-        val overlay = windowFactory.create(service).also { window = it }
-        session = CoroutineScope(SupervisorJob() + dispatchers.main).apply {
-            launch {
-                settings.isEnabled.distinctUntilChanged().collect { enabled ->
-                    if (enabled) overlay.show() else overlay.hide()
-                }
+        val scope = CoroutineScope(SupervisorJob() + dispatchers.main).also { session = it }
+        val overlay = windowFactory.create(service) { moved -> scope.launch { positions.save(moved) } }
+        window = overlay
+        scope.launch {
+            settings.isEnabled.distinctUntilChanged().collect { enabled ->
+                if (enabled) overlay.show(positions.position.first()) else overlay.hide()
             }
         }
     }
