@@ -153,7 +153,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun theShortcutsShellIgnoresItsControlsUntilTheyAreConnected() = runTest(mainCoroutineRule.testDispatcher) {
-        // T43, T48 and T51 connect these; until then the switch stays off and nothing is opened.
+        // Until the shortcuts exist, the switch stays off and nothing is opened.
         val (viewModel, effects) = viewModelWithEffects()
         val before = viewModel.currentState
 

@@ -52,7 +52,7 @@ internal class HomeViewModel @Inject constructor(
                 dispatchEffect { HomeEffect.OpenStore(uri) }
             }
 
-            // The Shortcuts section is a shell: T43, T48 and T51 connect these.
+            // The Shortcuts section is a shell until the floating button, tiles and widget exist.
             is HomeEvent.FloatingButtonToggled, HomeEvent.AddTilesClicked, HomeEvent.AddWidgetClicked -> Unit
         }
     }

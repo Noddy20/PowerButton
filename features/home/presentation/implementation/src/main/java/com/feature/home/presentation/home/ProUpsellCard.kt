@@ -25,7 +25,7 @@ import com.core.designsystem.compose.Spacing
 import com.core.designsystem.compose.component.AppButton
 import com.feature.home.presentation.R
 
-/** The Pro upsell card under the action grid in the free build (Figma 03 "Pro upsell card"). */
+/** The Pro upsell card under the action grid in the free build. */
 @Composable
 internal fun ProUpsellCard(onGetProClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(

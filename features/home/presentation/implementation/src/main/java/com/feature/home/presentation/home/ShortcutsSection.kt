@@ -23,7 +23,7 @@ import com.core.designsystem.compose.component.SwitchListItem
 import com.feature.home.presentation.R
 
 /**
- * Home's Shortcuts section in the builds that have shortcuts (Figma 04): the floating button
+ * Home's Shortcuts section in the builds that have shortcuts: the floating button
  * switch and the "Add" rows for Quick Settings tiles and the widget.
  */
 @Composable

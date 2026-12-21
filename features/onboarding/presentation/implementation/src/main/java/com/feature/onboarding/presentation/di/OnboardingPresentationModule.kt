@@ -15,7 +15,7 @@ import dagger.multibindings.IntoSet
 @Module
 @InstallIn(ActivityRetainedComponent::class)
 internal object OnboardingPresentationModule {
-    /** Welcome (01), then the disclosure (02), which replaces onboarding with home when it finishes. */
+    /** Welcome, then the disclosure, which replaces onboarding with home when it finishes. */
     @Provides
     @IntoSet
     fun providesOnboardingEntries(): EntryProviderInstaller = EntryProviderInstaller { navigator ->

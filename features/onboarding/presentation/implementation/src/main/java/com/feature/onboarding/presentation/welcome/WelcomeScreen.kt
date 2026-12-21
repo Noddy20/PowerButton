@@ -46,7 +46,7 @@ private val features = listOf(
 )
 
 /**
- * Onboarding 01, Welcome: what the app does, then "Get started" to the Accessibility
+ * Onboarding's Welcome screen: what the app does, then "Get started" to the Accessibility
  * disclosure. The content is centred and scrolls on short screens; the button stays at the bottom.
  */
 @Composable

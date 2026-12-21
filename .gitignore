@@ -13,7 +13,7 @@ local.properties
 *.fig
 .figlens/exports/
 
-# Local secrets and account config, never in git (see the TDD, "Config values and the public repository")
+# Local secrets and account config, never in git
 secret.properties
 play.properties
 google-services.json

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fails when the fdroid release variant contains a proprietary SDK or can reach the network.
-# F-Droid rejects builds with Google Play services, Firebase or UMP, and the TDD promises
-# no INTERNET permission in this flavour. Run locally with: sh .github/scripts/check_fdroid.sh
+# F-Droid rejects builds with Google Play services, Firebase or UMP, and this flavour must not
+# have the INTERNET permission. Run locally with: sh .github/scripts/check_fdroid.sh
 set -eu
 
 app=":product:powerbutton:app"

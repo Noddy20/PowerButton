@@ -85,7 +85,7 @@ internal fun HomeRoute(
     }
 }
 
-/** Home (03 and 04 base): the title, a hint and the action tiles in two columns. */
+/** Home: the title, a hint and the action tiles in two columns. */
 @Composable
 internal fun HomeScreen(
     state: HomeState,

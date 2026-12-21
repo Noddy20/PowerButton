@@ -38,7 +38,7 @@ android {
     }
 
     // One APK per store. playFree: ads, Firebase. playPaid: no ads, Firebase, every
-    // entry point. fdroid: no proprietary SDKs and no INTERNET. See the TDD, section 4.
+    // entry point. fdroid: no proprietary SDKs and no INTERNET.
     flavorDimensions += "distribution"
     productFlavors {
         create("playFree") {

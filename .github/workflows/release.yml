@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 env:
-  # The playFree applicationId. Until T63 adds playPaid, this workflow builds playFree only.
+  # The playFree applicationId. This workflow builds playFree only for now.
   APPLICATION_ID: com.nnk.powerbutton
 
 jobs:

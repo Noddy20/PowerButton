@@ -36,7 +36,10 @@ import com.feature.home.presentation.R
 
 private val IconBadgeSize = 48.dp
 
-/** Shown when an action needs the Accessibility service while it's off. "Turn on" leads to 02. */
+/**
+ * Shown when an action needs the Accessibility service while it's off. "Turn on" leads to the
+ * Accessibility disclosure.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ServiceOffSheet(onTurnOnClick: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

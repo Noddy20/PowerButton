@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Onboarding 02. "Agree and continue" is the explicit consent Play requires, and only then are
- * the system settings opened. After that, onboarding completes as soon as the service connects,
+ * The Accessibility disclosure. "Agree and continue" is the explicit consent Play requires, and
+ * only then are the system settings opened. After that, onboarding completes as soon as the service connects,
  * which also covers the user coming back from settings, or with "Not now". The service is only
  * watched after consent, so a service that is already on never skips the disclosure. Home's
  * service-off sheet leads back here later.
