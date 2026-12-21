@@ -19,6 +19,9 @@ name: Release
 #     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID   required: a playFree release stops without them
 #     FIREBASE_APP_ID_FREE, FIREBASE_APP_ID_PAID, FIREBASE_SENDER_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID
 #                                 optional: without them the apps ship with analytics and crash reporting off
+#   Secret (optional, for readable Crashlytics stack traces):
+#     FIREBASE_SERVICE_ACCOUNT_JSON   JSON key of a service account with the Firebase Crashlytics Admin role;
+#                                 without it the release still runs, but crash stack traces stay obfuscated
 #   Variables (optional):
 #     PLAY_PUBLISH_ENABLED        "true" turns on the Google Play job; anything else skips it
 #     PLAY_TRACK                  internal (default), alpha, beta or production
@@ -98,6 +101,33 @@ jobs:
           echo "VERSION_CODE=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "versionName=$version_name versionCode=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))"
 
+      # Crashlytics runs without its Gradle plugin, so the Firebase CLI gives each app a mapping
+      # file ID before the build packages it, and uploads the mapping files after.
+      - name: Check Crashlytics upload secret
+        id: crashlytics
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -n "$FIREBASE_APP_ID_FREE" ] && [ -n "$FIREBASE_APP_ID_PAID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_JSON or a FIREBASE_APP_ID_ secret is missing: mapping files won't be uploaded and Crashlytics stack traces stay obfuscated."
+          fi
+
+      - name: Install the Firebase CLI
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: npm install --global firebase-tools@16
+
+      - name: Generate Crashlytics mapping file IDs
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: |
+          for variant in playFree playPaid; do
+            firebase crashlytics:mappingfile:generateid \
+              --resource-file="product/powerbutton/app/src/$variant/res/values/com_google_firebase_crashlytics_mappingfileid.xml"
+          done
+
       - name: Build AABs and APKs
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -114,6 +144,24 @@ jobs:
           ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
           ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
         run: ./gradlew bundlePlayFreeRelease assemblePlayFreeRelease bundlePlayPaidRelease assemblePlayPaidRelease
+
+      - name: Upload Crashlytics mapping files
+        if: steps.crashlytics.outputs.enabled == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          app_dir=product/powerbutton/app
+          firebase crashlytics:mappingfile:upload --app="$FIREBASE_APP_ID_FREE" \
+            --resource-file="$app_dir/src/playFree/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
+            "$app_dir/build/outputs/mapping/playFreeRelease/mapping.txt"
+          firebase crashlytics:mappingfile:upload --app="$FIREBASE_APP_ID_PAID" \
+            --resource-file="$app_dir/src/playPaid/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
+            "$app_dir/build/outputs/mapping/playPaidRelease/mapping.txt"
 
       # One folder per Play app: dist/playFree and dist/playPaid, each with its AAB, APK and
       # R8 mapping file.

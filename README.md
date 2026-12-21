@@ -165,6 +165,21 @@ because it must not ship without the real ad IDs. The fdroid build reads none
 of these values. There is no `google-services.json` and no Google Gradle
 plugin: Firebase is configured from string resources the build generates.
 
+### 4. Crashlytics mapping files (optional)
+
+Release builds are shrunk with R8, so crash stack traces need the R8 mapping
+file to be readable. There's no Crashlytics Gradle plugin; the release
+workflow uses the Firebase CLI instead. Before the build it gives each Play app
+a mapping file ID, and after it uploads both mapping files.
+
+1. In Google Cloud, create a service account in the Firebase project with the
+   **Firebase Crashlytics Admin** role, and create a JSON key.
+2. Add the key as the `FIREBASE_SERVICE_ACCOUNT_JSON` secret in the `release`
+   environment, next to `FIREBASE_APP_ID_FREE` and `FIREBASE_APP_ID_PAID`.
+
+Without it the release still runs, and the mapping files are kept in the
+workflow's artifact, but Crashlytics shows obfuscated stack traces.
+
 ## Claude code review
 
 `claude-review.yml` uses a Claude subscription (Pro or higher) instead of an
