@@ -79,4 +79,26 @@ class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
         assertEquals(1, completeOnboarding.calls)
         assertEquals(listOf(AccessibilityDisclosureEffect.Finished), effects)
     }
+
+    @Test
+    fun aServiceThatIsAlreadyOnDoesNotSkipConsent() = runTest(mainCoroutineRule.testDispatcher) {
+        serviceEnabled.isEnabled.value = true
+        val (viewModel, effects) = viewModelWithEffects()
+        runCurrent()
+
+        assertEquals(0, completeOnboarding.calls)
+        assertTrue(effects.isEmpty())
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+
+        assertEquals(1, completeOnboarding.calls)
+        assertEquals(
+            listOf(
+                AccessibilityDisclosureEffect.OpenAccessibilitySettings,
+                AccessibilityDisclosureEffect.Finished
+            ),
+            effects
+        )
+    }
 }
