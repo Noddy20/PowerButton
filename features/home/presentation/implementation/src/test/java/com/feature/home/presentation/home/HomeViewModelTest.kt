@@ -117,4 +117,35 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
     }
+
+    @Test
+    fun theFreeBuildOpensTheProListing() = runTest(mainCoroutineRule.testDispatcher) {
+        val free = AppEdition(
+            editionName = "PowerButton",
+            showsAds = true,
+            hasShortcuts = false,
+            proStoreUri = "market://details?id=com.nnk.powerbutton.pro"
+        )
+        val viewModel = HomeViewModel(free, runAction = runAction, observeServiceEnabled = serviceEnabled)
+        val effects = mutableListOf<HomeEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertEquals(free.proStoreUri, viewModel.currentState.proStoreUri)
+
+        viewModel.dispatchEvent(HomeEvent.GetProClicked)
+        runCurrent()
+
+        assertEquals(listOf(HomeEffect.OpenStore("market://details?id=com.nnk.powerbutton.pro")), effects)
+    }
+
+    @Test
+    fun proBuildsShowNoUpsell() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.GetProClicked)
+        runCurrent()
+
+        assertEquals(null, viewModel.currentState.proStoreUri)
+        assertEquals(emptyList<HomeEffect>(), effects)
+    }
 }

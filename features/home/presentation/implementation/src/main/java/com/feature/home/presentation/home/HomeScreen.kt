@@ -1,5 +1,8 @@
 package com.feature.home.presentation.home
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,16 +27,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
 import com.core.designsystem.compose.component.ActionTile
+import com.core.logger.Logger
 import com.feature.actions.domain.model.Action
 import com.feature.home.presentation.R
 
@@ -50,11 +56,14 @@ internal fun HomeRoute(
     val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val context = LocalContext.current
     val currentOnOpenAccessibilityDisclosure by rememberUpdatedState(onOpenAccessibilityDisclosure)
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 HomeEffect.OpenAccessibilityDisclosure -> currentOnOpenAccessibilityDisclosure()
+
+                is HomeEffect.OpenStore -> context.openStore(effect.uri)
 
                 is HomeEffect.ShowActionFailed -> snackbarHostState.showSnackbar(
                     resources.getString(R.string.home_action_failed, resources.getString(effect.action.labelRes))
@@ -106,6 +115,9 @@ internal fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
+            if (state.proStoreUri != null) {
+                ProUpsellCard(onGetProClick = { onEvent(HomeEvent.GetProClicked) })
+            }
         }
     }
 }
@@ -135,6 +147,32 @@ private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
                 repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** Opens [uri] in a store app, or the Play web page when no app handles a market:// link. */
+private fun Context.openStore(uri: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
+    } catch (e: ActivityNotFoundException) {
+        val webUri = playWebFallback(uri)
+        if (webUri == null) {
+            Logger.w("No app opens $uri", e)
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, webUri.toUri()))
+        } catch (webError: ActivityNotFoundException) {
+            Logger.w("No app opens $webUri", webError)
+        }
+    }
+}
+
+@Preview(name = "Free", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenFreePreview() {
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(state = HomeState(title = PREVIEW_TITLE, proStoreUri = "market://details?id=pro"), onEvent = {})
     }
 }
 
