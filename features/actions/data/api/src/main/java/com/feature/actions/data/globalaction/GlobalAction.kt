@@ -4,5 +4,8 @@ package com.feature.actions.data.globalaction
 enum class GlobalAction {
     LOCK_SCREEN,
     POWER_DIALOG,
-    TAKE_SCREENSHOT
+    TAKE_SCREENSHOT,
+
+    /** Closes the notification shade and Quick Settings. */
+    DISMISS_NOTIFICATION_SHADE
 }
