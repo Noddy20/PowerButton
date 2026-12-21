@@ -42,6 +42,8 @@ android {
         applicationId = "com.nnk.powerbutton"
         versionCode = env("VERSION_CODE")?.toInt() ?: 1
         versionName = env("VERSION_NAME") ?: "1.0"
+        // Overridden per variant below; this default also covers the unit test manifests.
+        manifestPlaceholders["admobAppId"] = testAdmobAppId
     }
 
     // The Play builds get their Firebase and ad IDs as generated string resources.
@@ -171,6 +173,9 @@ dependencies {
     implementation(projects.features.settings.presentation.implementation)
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
+
+    // Ads (AdMob and UMP) are only in playFree; playPaid and fdroid bind NoAdsController.
+    "playFreeImplementation"(projects.core.ads.implementation)
 
     // The floating button, tiles and widget are only in playPaid and fdroid; playFree binds
     // stand-ins for their contracts in its own source set.

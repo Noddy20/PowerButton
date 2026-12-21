@@ -12,6 +12,8 @@ dependencies {
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
     implementation(projects.core.edition)
+    implementation(projects.core.ads.api)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.features.settings.domain.api))
+    testImplementation(testFixtures(projects.core.ads.api))
 }

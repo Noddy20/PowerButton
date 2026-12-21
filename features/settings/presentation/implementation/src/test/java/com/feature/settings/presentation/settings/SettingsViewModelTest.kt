@@ -1,5 +1,6 @@
 package com.feature.settings.presentation.settings
 
+import com.core.ads.FakeAdsController
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
@@ -35,6 +36,7 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val setBubbleSize = FakeSetBubbleSizeUseCase()
     private val startOnBoot = FakeObserveStartOnBootUseCase()
     private val setStartOnBoot = FakeSetStartOnBootUseCase()
+    private val adsController = FakeAdsController()
 
     private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
 
@@ -49,7 +51,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         observeBubbleSize = bubbleSize,
         setBubbleSize = setBubbleSize,
         observeStartOnBoot = startOnBoot,
-        setStartOnBoot = setStartOnBoot
+        setStartOnBoot = setStartOnBoot,
+        adsController = adsController
     )
 
     @Test
@@ -217,6 +220,23 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
             listOf(SettingsEffect.OpenBatteryOptimizationSettings, SettingsEffect.OpenManufacturerBatterySteps),
             effects
         )
+    }
+
+    @Test
+    fun privacyOptionsShowWhenTheRegionNeedsThemAndOpenTheConsentForm() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertFalse(viewModel.currentState.isPrivacyOptionsShown)
+
+        adsController.isPrivacyOptionsRequired.value = true
+        runCurrent()
+        assertTrue(viewModel.currentState.isPrivacyOptionsShown)
+
+        viewModel.dispatchEvent(SettingsEvent.PrivacyOptionsClicked)
+        runCurrent()
+        assertEquals(listOf<SettingsEffect>(SettingsEffect.ShowPrivacyOptions), effects)
     }
 
     @Test

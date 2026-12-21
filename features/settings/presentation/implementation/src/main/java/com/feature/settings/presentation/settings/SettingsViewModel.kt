@@ -1,6 +1,7 @@
 package com.feature.settings.presentation.settings
 
 import androidx.lifecycle.viewModelScope
+import com.core.ads.AdsController
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -30,7 +31,8 @@ internal class SettingsViewModel @Inject constructor(
     observeBubbleSize: ObserveBubbleSizeUseCase,
     private val setBubbleSize: SetBubbleSizeUseCase,
     observeStartOnBoot: ObserveStartOnBootUseCase,
-    private val setStartOnBoot: SetStartOnBootUseCase
+    private val setStartOnBoot: SetStartOnBootUseCase,
+    adsController: AdsController
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
@@ -51,6 +53,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeStartOnBoot().collect { on -> setState { copy(isStartOnBootOn = on) } }
+        }
+        viewModelScope.launch {
+            adsController.isPrivacyOptionsRequired.collect { shown -> setState { copy(isPrivacyOptionsShown = shown) } }
         }
     }
 
@@ -101,6 +106,8 @@ internal class SettingsViewModel @Inject constructor(
             SettingsEvent.SourceCodeClicked -> dispatchEffect { SettingsEffect.OpenUrl(SOURCE_CODE_URL) }
 
             SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
+
+            SettingsEvent.PrivacyOptionsClicked -> dispatchEffect { SettingsEffect.ShowPrivacyOptions }
 
             is SettingsEvent.FloatingButtonToggled -> viewModelScope.launch { setFloatingButtonEnabled(event.isOn) }
 

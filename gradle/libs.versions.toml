@@ -9,6 +9,8 @@ activityCompose = "1.13.0"
 kotlin = "2.4.21"
 composeBom = "2026.12.00"
 glance = "1.2.0"
+playServicesAds = "25.6.0"
+ump = "4.0.0"
 navigation3 = "1.2.2"
 ksp = "2.3.16"
 hilt = "2.61"
@@ -41,6 +43,8 @@ roborazzi-gradlePlugin = { group = "io.github.takahirom.roborazzi", name = "robo
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 
 # Compose
+google-play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+google-ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }

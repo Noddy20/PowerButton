@@ -19,6 +19,8 @@ import com.feature.floatingbutton.data.bubble.BubbleSize
  * @property actionsPickerSelection the ticked actions while the "Actions shown" picker is open, or
  * null when it's closed.
  * @property isBatteryHelpShown whether the battery optimisation help dialog is open.
+ * @property isPrivacyOptionsShown whether the user's region lets them change their ad consent,
+ * which shows the "Privacy options" row.
  */
 internal data class SettingsState(
     val shownActions: List<Action> = Action.entries,
@@ -30,7 +32,8 @@ internal data class SettingsState(
     val isStartOnBootOn: Boolean = true,
     val isHapticsEnabled: Boolean = true,
     val actionsPickerSelection: Set<Action>? = null,
-    val isBatteryHelpShown: Boolean = false
+    val isBatteryHelpShown: Boolean = false,
+    val isPrivacyOptionsShown: Boolean = false
 ) : ViewStateModel
 
 internal sealed interface SettingsEvent : Event {
@@ -67,6 +70,8 @@ internal sealed interface SettingsEvent : Event {
     data object SourceCodeClicked : SettingsEvent
 
     data object PrivacyClicked : SettingsEvent
+
+    data object PrivacyOptionsClicked : SettingsEvent
 }
 
 internal sealed interface SettingsEffect : Effect {
@@ -78,4 +83,7 @@ internal sealed interface SettingsEffect : Effect {
     data class OpenUrl(val url: String) : SettingsEffect
 
     data class OpenStore(val uri: String) : SettingsEffect
+
+    /** The ad consent form, to change the earlier choice. */
+    data object ShowPrivacyOptions : SettingsEffect
 }
