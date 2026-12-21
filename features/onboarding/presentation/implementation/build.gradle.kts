@@ -1,9 +1,16 @@
 plugins {
     alias(libs.plugins.convention.android.feature)
     alias(libs.plugins.convention.android.screenshot)
+    alias(libs.plugins.lib.test)
 }
 
 dependencies {
     api(projects.features.onboarding.presentation.api)
+    implementation(projects.features.onboarding.domain.api)
+    implementation(projects.features.actions.domain.api)
+    implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
+    testImplementation(projects.core.testUtils)
+    testImplementation(testFixtures(projects.features.onboarding.domain.api))
+    testImplementation(testFixtures(projects.features.actions.domain.api))
 }

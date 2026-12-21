@@ -1,0 +1,104 @@
+package com.feature.onboarding.presentation.disclosure
+
+import com.core.testutils.base.BaseCoroutineUnitTest
+import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
+import com.feature.onboarding.domain.usecase.FakeCompleteOnboardingUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
+    private val serviceEnabled = FakeObserveServiceEnabledUseCase()
+    private val completeOnboarding = FakeCompleteOnboardingUseCase()
+
+    private fun TestScope.viewModelWithEffects():
+        Pair<AccessibilityDisclosureViewModel, List<AccessibilityDisclosureEffect>> {
+        val viewModel = AccessibilityDisclosureViewModel(serviceEnabled, completeOnboarding)
+        val effects = mutableListOf<AccessibilityDisclosureEffect>()
+        backgroundScope.launch(mainCoroutineRule.testDispatcher) { viewModel.effect.toList(effects) }
+        // effect has no replay, so start collecting before anything is emitted. The collector
+        // runs in backgroundScope, which advanceUntilIdle skips, so the tests use runCurrent.
+        runCurrent()
+        return viewModel to effects
+    }
+
+    @Test
+    fun agreeingRecordsConsentAndOpensTheSettings() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+        assertFalse(viewModel.currentState.hasAgreed)
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+
+        assertTrue(viewModel.currentState.hasAgreed)
+        assertEquals(listOf(AccessibilityDisclosureEffect.OpenAccessibilitySettings), effects)
+        assertEquals(0, completeOnboarding.calls)
+    }
+
+    @Test
+    fun turningTheServiceOnCompletesOnboarding() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+
+        serviceEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(1, completeOnboarding.calls)
+        assertEquals(AccessibilityDisclosureEffect.Finished, effects.last())
+    }
+
+    @Test
+    fun notNowCompletesOnboardingWithoutTheService() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.NotNowClicked)
+        runCurrent()
+
+        assertEquals(1, completeOnboarding.calls)
+        assertEquals(listOf(AccessibilityDisclosureEffect.Finished), effects)
+    }
+
+    @Test
+    fun finishesOnlyOnce() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.NotNowClicked)
+        runCurrent()
+        serviceEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(1, completeOnboarding.calls)
+        assertEquals(listOf(AccessibilityDisclosureEffect.Finished), effects)
+    }
+
+    @Test
+    fun aServiceThatIsAlreadyOnDoesNotSkipConsent() = runTest(mainCoroutineRule.testDispatcher) {
+        serviceEnabled.isEnabled.value = true
+        val (viewModel, effects) = viewModelWithEffects()
+        runCurrent()
+
+        assertEquals(0, completeOnboarding.calls)
+        assertTrue(effects.isEmpty())
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+
+        assertEquals(1, completeOnboarding.calls)
+        assertEquals(
+            listOf(
+                AccessibilityDisclosureEffect.OpenAccessibilitySettings,
+                AccessibilityDisclosureEffect.Finished
+            ),
+            effects
+        )
+    }
+}

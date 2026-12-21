@@ -6,4 +6,19 @@
     <string name="onboarding_welcome_feature_android_version">Works on Android 9 and above</string>
     <string name="onboarding_welcome_feature_open_source">Open source (Apache-2.0)</string>
     <string name="onboarding_welcome_get_started">Get started</string>
+
+    <string name="onboarding_disclosure_title">Allow Accessibility access</string>
+    <string name="onboarding_disclosure_body">PowerButton uses Android’s Accessibility service to run the button actions you tap. It’s the only way an app can lock the screen, open the power menu or take a screenshot without root.</string>
+    <string name="onboarding_disclosure_will_title">PowerButton will</string>
+    <string name="onboarding_disclosure_will_lock">Lock the screen when you tap Lock</string>
+    <string name="onboarding_disclosure_will_power_menu">Open the power menu when you tap Power menu</string>
+    <string name="onboarding_disclosure_will_screenshot">Take a screenshot when you tap Screenshot</string>
+    <string name="onboarding_disclosure_never_title">PowerButton will never</string>
+    <string name="onboarding_disclosure_never_read_screen">Read or record what’s on your screen</string>
+    <string name="onboarding_disclosure_never_collect_typing">Collect what you type</string>
+    <string name="onboarding_disclosure_never_act_alone">Act without your tap</string>
+    <string name="onboarding_disclosure_turn_off">You can turn this off anytime in Settings › Accessibility › PowerButton.</string>
+    <string name="onboarding_disclosure_not_now">Not now</string>
+    <string name="onboarding_disclosure_agree">Agree and continue</string>
+    <string name="onboarding_disclosure_open_settings">Open settings</string>
 </resources>
