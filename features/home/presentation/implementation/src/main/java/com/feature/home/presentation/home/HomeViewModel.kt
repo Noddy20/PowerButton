@@ -77,8 +77,19 @@ internal class HomeViewModel @Inject constructor(
 
             is HomeEvent.FloatingButtonToggled -> toggleFloatingButton(event.isOn)
 
-            // Not handled yet: the tiles and the widget come with their own features.
-            HomeEvent.AddTilesClicked, HomeEvent.AddWidgetClicked -> Unit
+            HomeEvent.AddTilesClicked -> dispatchEffect { HomeEffect.RequestAddTile }
+
+            is HomeEvent.TileRequestEnded -> when (event.outcome) {
+                TileRequestOutcome.ADDED -> dispatchEffect { HomeEffect.ShowTileAdded }
+                TileRequestOutcome.ALREADY_ADDED -> dispatchEffect { HomeEffect.ShowTileAlreadyAdded }
+                TileRequestOutcome.DECLINED -> Unit
+                TileRequestOutcome.FAILED -> setState { copy(isTilesHelpShown = true) }
+            }
+
+            HomeEvent.TilesHelpDismissed -> setState { copy(isTilesHelpShown = false) }
+
+            // Not handled yet: the widget comes with its own feature.
+            HomeEvent.AddWidgetClicked -> Unit
         }
     }
 

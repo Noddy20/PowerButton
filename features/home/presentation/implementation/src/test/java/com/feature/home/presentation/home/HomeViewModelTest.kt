@@ -178,11 +178,40 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     }
 
     @Test
-    fun theTilesAndWidgetButtonsDoNothingYet() = runTest(mainCoroutineRule.testDispatcher) {
+    fun addTilesAsksTheSystemAndReportsTheOutcome() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.AddTilesClicked)
+        viewModel.dispatchEvent(HomeEvent.TileRequestEnded(TileRequestOutcome.ADDED))
+        viewModel.dispatchEvent(HomeEvent.TileRequestEnded(TileRequestOutcome.ALREADY_ADDED))
+        viewModel.dispatchEvent(HomeEvent.TileRequestEnded(TileRequestOutcome.DECLINED))
+        runCurrent()
+
+        assertEquals(
+            listOf(HomeEffect.RequestAddTile, HomeEffect.ShowTileAdded, HomeEffect.ShowTileAlreadyAdded),
+            effects
+        )
+        assertFalse(viewModel.currentState.isTilesHelpShown)
+    }
+
+    @Test
+    fun whenTheSystemCantAddTheTileTheManualStepsOpen() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.TileRequestEnded(TileRequestOutcome.FAILED))
+        runCurrent()
+        assertTrue(viewModel.currentState.isTilesHelpShown)
+
+        viewModel.dispatchEvent(HomeEvent.TilesHelpDismissed)
+        runCurrent()
+        assertFalse(viewModel.currentState.isTilesHelpShown)
+    }
+
+    @Test
+    fun theWidgetButtonDoesNothingYet() = runTest(mainCoroutineRule.testDispatcher) {
         val (viewModel, effects) = viewModelWithEffects()
         val before = viewModel.currentState
 
-        viewModel.dispatchEvent(HomeEvent.AddTilesClicked)
         viewModel.dispatchEvent(HomeEvent.AddWidgetClicked)
         runCurrent()
 

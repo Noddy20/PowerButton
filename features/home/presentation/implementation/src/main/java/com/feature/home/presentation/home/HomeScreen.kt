@@ -75,6 +75,17 @@ internal fun HomeRoute(
 
                 is HomeEffect.OpenStore -> context.openStore(effect.uri)
 
+                HomeEffect.RequestAddTile -> context.requestAddLockTile { outcome ->
+                    viewModel.dispatchEvent(HomeEvent.TileRequestEnded(outcome))
+                }
+
+                HomeEffect.ShowTileAdded -> snackbarHostState.showSnackbar(
+                    resources.getString(R.string.home_tiles_added)
+                )
+
+                HomeEffect.ShowTileAlreadyAdded ->
+                    snackbarHostState.showSnackbar(resources.getString(R.string.home_tiles_already_added))
+
                 is HomeEffect.ShowActionFailed -> snackbarHostState.showSnackbar(
                     resources.getString(R.string.home_action_failed, resources.getString(effect.action.labelRes))
                 )
@@ -102,6 +113,9 @@ internal fun HomeRoute(
             onTurnOnClick = { viewModel.dispatchEvent(HomeEvent.TurnOnServiceClicked) },
             onDismiss = { viewModel.dispatchEvent(HomeEvent.ServiceOffSheetDismissed) }
         )
+    }
+    if (state.isTilesHelpShown) {
+        TilesHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.TilesHelpDismissed) })
     }
 }
 
