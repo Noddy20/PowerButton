@@ -70,6 +70,7 @@ internal class FloatingButtonOverlay(
         window = overlay
         sequencer = ActionSequencer(showBubble = overlay::showBubble, run = { runAction(it) })
         scope.launch { observeShownActions().collect { shown = it } }
+        scope.launch { settings.bubbleSize.collect(overlay::setBubbleSize) }
         scope.launch {
             combine(settings.isEnabled, settings.isBubbleHidden) { enabled, hidden -> enabled && !hidden }
                 .distinctUntilChanged()

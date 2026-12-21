@@ -4,9 +4,11 @@ import androidx.lifecycle.viewModelScope
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
+import com.feature.settings.domain.usecase.ObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.SetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
@@ -22,7 +24,9 @@ internal class SettingsViewModel @Inject constructor(
     private val setHapticsEnabled: SetHapticsEnabledUseCase,
     private val setShownActions: SetShownActionsUseCase,
     observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
-    private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase
+    private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
+    observeBubbleSize: ObserveBubbleSizeUseCase,
+    private val setBubbleSize: SetBubbleSizeUseCase
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
@@ -37,6 +41,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeFloatingButtonEnabled().collect { on -> setState { copy(isFloatingButtonOn = on) } }
+        }
+        viewModelScope.launch {
+            observeBubbleSize().collect { size -> setState { copy(bubbleSize = size) } }
         }
     }
 
@@ -89,6 +96,15 @@ internal class SettingsViewModel @Inject constructor(
             SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
 
             is SettingsEvent.FloatingButtonToggled -> viewModelScope.launch { setFloatingButtonEnabled(event.isOn) }
+
+            SettingsEvent.BubbleSizeClicked -> setState { copy(isBubbleSizePickerShown = true) }
+
+            is SettingsEvent.BubbleSizePicked -> {
+                setState { copy(isBubbleSizePickerShown = false) }
+                viewModelScope.launch { setBubbleSize(event.size) }
+            }
+
+            SettingsEvent.BubbleSizePickerDismissed -> setState { copy(isBubbleSizePickerShown = false) }
 
             // Not handled yet: starting on boot comes with its own change.
             is SettingsEvent.StartOnBootToggled -> Unit

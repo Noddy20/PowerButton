@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(projects.features.settings.presentation.api)
     implementation(projects.features.settings.domain.api)
+    implementation(projects.features.floatingButton.data.api)
     implementation(projects.features.actions.presentation.api)
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)

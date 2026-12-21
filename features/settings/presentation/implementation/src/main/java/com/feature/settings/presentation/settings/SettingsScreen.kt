@@ -56,6 +56,13 @@ internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsVie
             onDismiss = { viewModel.dispatchEvent(SettingsEvent.PickerDismissed) }
         )
     }
+    if (state.isBubbleSizePickerShown) {
+        BubbleSizeDialog(
+            selected = state.bubbleSize,
+            onPick = { viewModel.dispatchEvent(SettingsEvent.BubbleSizePicked(it)) },
+            onDismiss = { viewModel.dispatchEvent(SettingsEvent.BubbleSizePickerDismissed) }
+        )
+    }
     if (state.isBatteryHelpShown) {
         BatteryHelpDialog(
             onOpenSettings = { viewModel.dispatchEvent(SettingsEvent.BatterySettingsClicked) },
@@ -99,6 +106,12 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
                     icon = PowerButtonIcons.Bubble,
                     checked = state.isFloatingButtonOn,
                     onCheckedChange = { onEvent(SettingsEvent.FloatingButtonToggled(it)) }
+                )
+                NavigationListItem(
+                    title = stringResource(R.string.settings_bubble_size_title),
+                    summary = stringResource(state.bubbleSize.labelRes),
+                    icon = PowerButtonIcons.Bubble,
+                    onClick = { onEvent(SettingsEvent.BubbleSizeClicked) }
                 )
                 SwitchListItem(
                     title = stringResource(R.string.settings_start_on_boot_title),

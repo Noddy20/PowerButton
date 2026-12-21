@@ -3,9 +3,12 @@ package com.feature.settings.presentation.settings
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.floatingbutton.data.bubble.BubbleSize
+import com.feature.settings.domain.usecase.FakeObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeSetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
@@ -26,6 +29,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val setShownActions = FakeSetShownActionsUseCase()
     private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
     private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
+    private val bubbleSize = FakeObserveBubbleSizeUseCase()
+    private val setBubbleSize = FakeSetBubbleSizeUseCase()
 
     private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
 
@@ -36,7 +41,9 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         setHapticsEnabled = setHapticsEnabled,
         setShownActions = setShownActions,
         observeFloatingButtonEnabled = floatingEnabled,
-        setFloatingButtonEnabled = setFloatingEnabled
+        setFloatingButtonEnabled = setFloatingEnabled,
+        observeBubbleSize = bubbleSize,
+        setBubbleSize = setBubbleSize
     )
 
     @Test
@@ -70,6 +77,37 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
 
         assertEquals(listOf(true), setFloatingEnabled.saved)
         assertTrue(viewModel.currentState.isFloatingButtonOn)
+    }
+
+    @Test
+    fun pickingABubbleSizeSavesItAndClosesThePicker() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertEquals(BubbleSize.MEDIUM, viewModel.currentState.bubbleSize)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isBubbleSizePickerShown)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePicked(BubbleSize.LARGE))
+        runCurrent()
+        bubbleSize.size.value = BubbleSize.LARGE
+        runCurrent()
+
+        assertEquals(listOf(BubbleSize.LARGE), setBubbleSize.saved)
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(BubbleSize.LARGE, viewModel.currentState.bubbleSize)
+    }
+
+    @Test
+    fun dismissingTheSizePickerSavesNothing() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePickerDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(emptyList<BubbleSize>(), setBubbleSize.saved)
     }
 
     @Test

@@ -12,12 +12,15 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.core.designsystem.compose.PowerButtonTheme
 import com.feature.floatingbutton.data.bubble.BubblePosition
+import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.presentation.R
 import com.feature.floatingbutton.presentation.bubble.BubbleDragTracker
 import com.feature.floatingbutton.presentation.bubble.BubblePlacement
@@ -40,6 +43,7 @@ internal class ComposeOverlayWindow(
     private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var position = BubblePosition(0, 0)
     private val touchCount = mutableIntStateOf(0)
+    private val bubbleSize = mutableStateOf(BubbleSize.MEDIUM)
     private var hint: HintWindow? = null
     private val panel = PanelWindow(service, windowManager)
 
@@ -59,7 +63,14 @@ internal class ComposeOverlayWindow(
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { PowerButtonTheme { IdleFadingBubble(touchCount = touchCount.intValue) } }
+            setContent {
+                PowerButtonTheme { IdleFadingBubble(touchCount = touchCount.intValue, size = bubbleSize.value.dp.dp) }
+            }
+            // A new size changes the window's size: keep it on its edge and on screen.
+            addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                val resized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
+                if (resized && oldRight > oldLeft) moveTo(placement().restored(position, screen()))
+            }
             setOnTouchListener(touchListener())
         }
         owner.onShow()
@@ -168,6 +179,10 @@ internal class ComposeOverlayWindow(
         showBubble()
     }
 
+    override fun setBubbleSize(size: BubbleSize) {
+        bubbleSize.value = size
+    }
+
     override fun showBubble() {
         view?.visibility = View.VISIBLE
     }
@@ -189,7 +204,7 @@ internal class ComposeOverlayWindow(
 
     // The window's own size once laid out; before that, the bubble's size in the composable.
     private fun placement(): BubblePlacement {
-        val fallback = (BUBBLE_WINDOW_DP * service.resources.displayMetrics.density).toInt()
+        val fallback = ((bubbleSize.value.dp + SHADOW_MARGIN_DP * 2) * service.resources.displayMetrics.density).toInt()
         val width = view?.width?.takeIf { it > 0 } ?: fallback
         val height = view?.height?.takeIf { it > 0 } ?: fallback
         return BubblePlacement(width, height)
@@ -207,8 +222,8 @@ internal class ComposeOverlayWindow(
     }
 
     private companion object {
-        /** The 56 dp bubble plus its 8 dp shadow margin on each side. */
-        const val BUBBLE_WINDOW_DP = 72
+        /** The room left for the bubble's shadow on each side, as in FloatingBubble. */
+        const val SHADOW_MARGIN_DP = 8
 
         /** How long the one-time hint stays, unless the bubble is touched first. */
         const val HINT_MILLIS = 4_000L

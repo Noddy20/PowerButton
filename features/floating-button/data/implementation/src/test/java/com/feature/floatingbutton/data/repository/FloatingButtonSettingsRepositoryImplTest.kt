@@ -1,6 +1,7 @@
 package com.feature.floatingbutton.data.repository
 
 import com.core.storage.preference.FakePreference
+import com.feature.floatingbutton.data.bubble.BubbleSize
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,5 +34,15 @@ class FloatingButtonSettingsRepositoryImplTest {
 
         assertTrue(repository.isBubbleHidden.first())
         assertEquals(true, preference.values.value["bubble_hidden"])
+    }
+
+    @Test
+    fun theSizeIsMediumUntilPickedAndStoredByName() = runTest {
+        assertEquals(BubbleSize.MEDIUM, repository.bubbleSize.first())
+
+        repository.setBubbleSize(BubbleSize.LARGE)
+
+        assertEquals(BubbleSize.LARGE, repository.bubbleSize.first())
+        assertEquals("LARGE", preference.values.value["bubble_size"])
     }
 }

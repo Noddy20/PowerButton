@@ -6,6 +6,7 @@ import com.feature.actions.domain.haptics.FakeHapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.usecase.FakeRunActionUseCase
 import com.feature.floatingbutton.data.bubble.BubblePosition
+import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.data.bubble.FakeBubbleHintRepository
 import com.feature.floatingbutton.data.bubble.FakeBubblePositionRepository
 import com.feature.floatingbutton.data.repository.FakeFloatingButtonSettingsRepository
@@ -167,11 +168,24 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         assertEquals(listOf("show", "hide", "show"), windows.single().calls)
     }
 
+    @Test
+    fun theBubbleFollowsTheSizeSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val overlay = overlay()
+        overlay.onConnected(service)
+        runCurrent()
+
+        settings.setBubbleSize(BubbleSize.LARGE)
+        runCurrent()
+
+        assertEquals(listOf(BubbleSize.MEDIUM, BubbleSize.LARGE), windows.single().sizes)
+    }
+
     /** Records show and hide calls. It is only meaningful in this test, so it stays private here. */
     private class RecordingWindow(val callbacks: OverlayCallbacks) : OverlayWindow {
         val calls = mutableListOf<String>()
         var shownAt: BubblePosition? = null
         val hintShown = mutableListOf<Boolean>()
+        val sizes = mutableListOf<BubbleSize>()
 
         override fun show(saved: BubblePosition?, showHint: Boolean) {
             calls += "show"
@@ -181,6 +195,10 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
 
         override fun hide() {
             calls += "hide"
+        }
+
+        override fun setBubbleSize(size: BubbleSize) {
+            sizes += size
         }
 
         override fun showBubble() {

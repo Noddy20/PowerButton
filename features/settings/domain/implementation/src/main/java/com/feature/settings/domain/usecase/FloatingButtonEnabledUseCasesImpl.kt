@@ -1,5 +1,6 @@
 package com.feature.settings.domain.usecase
 
+import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import kotlinx.coroutines.flow.Flow
 
@@ -19,4 +20,16 @@ internal class ShowHiddenFloatingButtonUseCaseImpl(private val repository: Float
     ShowHiddenFloatingButtonUseCase {
 
     override suspend fun invoke() = repository.setBubbleHidden(false)
+}
+
+internal class ObserveBubbleSizeUseCaseImpl(private val repository: FloatingButtonSettingsRepository) :
+    ObserveBubbleSizeUseCase {
+
+    override fun invoke(): Flow<BubbleSize> = repository.bubbleSize
+}
+
+internal class SetBubbleSizeUseCaseImpl(private val repository: FloatingButtonSettingsRepository) :
+    SetBubbleSizeUseCase {
+
+    override suspend fun invoke(size: BubbleSize) = repository.setBubbleSize(size)
 }

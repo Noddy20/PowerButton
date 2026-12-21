@@ -4,6 +4,7 @@ import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.event.Event
 import com.core.architecture.presentation.model.ViewStateModel
 import com.feature.actions.domain.model.Action
+import com.feature.floatingbutton.data.bubble.BubbleSize
 
 /**
  * @property shownActions the actions Home shows, for the "Actions shown" summary.
@@ -11,6 +12,8 @@ import com.feature.actions.domain.model.Action
  * @property proStoreUri the Pro app's store link; the free build shows a locked floating button
  * section with "Get Pro" for it.
  * @property isFloatingButtonOn the floating button switch.
+ * @property bubbleSize the floating button's size.
+ * @property isBubbleSizePickerShown whether the size picker is open.
  * @property isStartOnBootOn whether the floating button comes back after a restart. On by default.
  * @property isHapticsEnabled whether taps vibrate.
  * @property actionsPickerSelection the ticked actions while the "Actions shown" picker is open, or
@@ -22,6 +25,8 @@ internal data class SettingsState(
     val hasShortcuts: Boolean = false,
     val proStoreUri: String? = null,
     val isFloatingButtonOn: Boolean = false,
+    val bubbleSize: BubbleSize = BubbleSize.MEDIUM,
+    val isBubbleSizePickerShown: Boolean = false,
     val isStartOnBootOn: Boolean = true,
     val isHapticsEnabled: Boolean = true,
     val actionsPickerSelection: Set<Action>? = null,
@@ -40,6 +45,12 @@ internal sealed interface SettingsEvent : Event {
     data object PickerDismissed : SettingsEvent
 
     data class FloatingButtonToggled(val isOn: Boolean) : SettingsEvent
+
+    data object BubbleSizeClicked : SettingsEvent
+
+    data class BubbleSizePicked(val size: BubbleSize) : SettingsEvent
+
+    data object BubbleSizePickerDismissed : SettingsEvent
 
     data class StartOnBootToggled(val isOn: Boolean) : SettingsEvent
 
