@@ -105,6 +105,9 @@ modules {
             parentModule("data") { mainModules("api", "implementation") }
             parentModule("presentation") { mainModules("api", "implementation") }
         }
+        parentModule("quick-settings") {
+            parentModule("presentation") { mainModules("api", "implementation") }
+        }
         parentModule("home") {
             parentModule("presentation") { mainModules("api", "implementation") }
         }
