@@ -11,17 +11,26 @@ import com.feature.actions.domain.model.Action
  * @property isFloatingButtonOn the floating button switch.
  * @property isStartOnBootOn whether the floating button comes back after a restart. On by default.
  * @property isHapticsEnabled whether taps vibrate.
+ * @property actionsPickerSelection the ticked actions while the "Actions shown" picker is open, or
+ * null when it's closed.
  */
 internal data class SettingsState(
     val shownActions: List<Action> = Action.entries,
     val hasShortcuts: Boolean = false,
     val isFloatingButtonOn: Boolean = false,
     val isStartOnBootOn: Boolean = true,
-    val isHapticsEnabled: Boolean = true
+    val isHapticsEnabled: Boolean = true,
+    val actionsPickerSelection: Set<Action>? = null
 ) : ViewStateModel
 
 internal sealed interface SettingsEvent : Event {
     data object ActionsShownClicked : SettingsEvent
+
+    data class PickerActionToggled(val action: Action) : SettingsEvent
+
+    data object PickerSaved : SettingsEvent
+
+    data object PickerDismissed : SettingsEvent
 
     data class FloatingButtonToggled(val isOn: Boolean) : SettingsEvent
 

@@ -7,6 +7,7 @@ import com.core.edition.AppEdition
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -16,7 +17,8 @@ internal class SettingsViewModel @Inject constructor(
     private val edition: AppEdition,
     observeShownActions: ObserveShownActionsUseCase,
     observeHapticsEnabled: ObserveHapticsEnabledUseCase,
-    private val setHapticsEnabled: SetHapticsEnabledUseCase
+    private val setHapticsEnabled: SetHapticsEnabledUseCase,
+    private val setShownActions: SetShownActionsUseCase
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
@@ -37,8 +39,27 @@ internal class SettingsViewModel @Inject constructor(
         when (event) {
             is SettingsEvent.HapticsToggled -> viewModelScope.launch { setHapticsEnabled(event.isOn) }
 
-            // Not handled yet: the picker, the floating button and the system links come next.
-            SettingsEvent.ActionsShownClicked,
+            SettingsEvent.ActionsShownClicked ->
+                setState { copy(actionsPickerSelection = shownActions.toSet()) }
+
+            is SettingsEvent.PickerActionToggled -> setState {
+                val selection = actionsPickerSelection ?: return@setState this
+                copy(
+                    actionsPickerSelection = if (event.action in
+                        selection
+                    ) {
+                        selection - event.action
+                    } else {
+                        selection + event.action
+                    }
+                )
+            }
+
+            SettingsEvent.PickerSaved -> savePicker()
+
+            SettingsEvent.PickerDismissed -> setState { copy(actionsPickerSelection = null) }
+
+            // Not handled yet: the floating button and the system links come next.
             is SettingsEvent.FloatingButtonToggled,
             is SettingsEvent.StartOnBootToggled,
             SettingsEvent.BatteryFixClicked,
@@ -48,4 +69,12 @@ internal class SettingsViewModel @Inject constructor(
     }
 
     override fun handleEffect(effect: Effect) = Unit
+
+    private fun savePicker() {
+        val selection = currentState.actionsPickerSelection ?: return
+        viewModelScope.launch {
+            // An empty pick is refused and keeps the picker open; the Save button is off then too.
+            if (setShownActions(selection)) setState { copy(actionsPickerSelection = null) }
+        }
+    }
 }

@@ -6,6 +6,7 @@ import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
 import com.feature.actions.domain.usecase.FakeRunActionUseCase
+import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -19,6 +20,7 @@ import org.junit.Test
 class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val runAction = FakeRunActionUseCase()
+    private val shownActions = FakeObserveShownActionsUseCase()
     private val edition = AppEdition(
         editionName = "PowerButton Pro",
         showsAds = false,
@@ -27,7 +29,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
-        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
+        val viewModel =
+            HomeViewModel(edition, runAction = {
+                runAction
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -37,7 +42,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
+        val viewModel =
+            HomeViewModel(edition, runAction = {
+                runAction
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -45,7 +53,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
+        val viewModel =
+            HomeViewModel(edition, runAction = {
+                runAction
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -113,7 +124,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     @Test
     fun theTitleIsTheEditionName() = runTest(mainCoroutineRule.testDispatcher) {
-        val viewModel = HomeViewModel(edition, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
+        val viewModel =
+            HomeViewModel(edition, runAction = {
+                runAction
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
         assertTrue(viewModel.currentState.hasShortcuts)
@@ -127,7 +141,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
             hasShortcuts = false,
             proStoreUri = "market://details?id=com.nnk.powerbutton.pro"
         )
-        val viewModel = HomeViewModel(free, runAction = { runAction }, observeServiceEnabled = serviceEnabled)
+        val viewModel =
+            HomeViewModel(free, runAction = {
+                runAction
+            }, observeServiceEnabled = serviceEnabled, observeShownActions = shownActions)
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         runCurrent()
@@ -175,5 +192,15 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         assertEquals(listOf(HomeEffect.OpenSettings), effects)
+    }
+
+    @Test
+    fun showsOnlyThePickedActions() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        shownActions.shown.value = listOf(Action.LOCK, Action.SCREENSHOT)
+        runCurrent()
+
+        assertEquals(listOf(Action.LOCK, Action.SCREENSHOT), viewModel.currentState.actions)
     }
 }

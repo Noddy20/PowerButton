@@ -9,6 +9,7 @@ import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.model.ActionResult
 import com.feature.actions.domain.usecase.ObserveServiceEnabledUseCase
 import com.feature.actions.domain.usecase.RunActionUseCase
+import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 internal class HomeViewModel @Inject constructor(
     private val edition: AppEdition,
     observeServiceEnabled: ObserveServiceEnabledUseCase,
+    observeShownActions: ObserveShownActionsUseCase,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
     private val runAction: Lazy<RunActionUseCase>
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
@@ -32,6 +34,9 @@ internal class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeServiceEnabled().collect { enabled -> setState { copy(isServiceEnabled = enabled) } }
+        }
+        viewModelScope.launch {
+            observeShownActions().collect { actions -> setState { copy(actions = actions) } }
         }
     }
 

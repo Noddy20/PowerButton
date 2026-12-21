@@ -2,6 +2,9 @@
     <string name="settings_title">Settings</string>
     <string name="settings_section_actions">Actions</string>
     <string name="settings_actions_shown_title">Actions shown</string>
+    <string name="settings_actions_shown_hint">Choose the buttons Home shows. Keep at least one.</string>
+    <string name="settings_actions_shown_save">Save</string>
+    <string name="settings_actions_shown_cancel">Cancel</string>
     <string name="settings_section_floating">Floating button</string>
     <string name="settings_floating_title">Show floating button</string>
     <string name="settings_floating_summary">Over other apps</string>

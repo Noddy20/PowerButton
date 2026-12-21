@@ -33,6 +33,14 @@ import com.feature.settings.presentation.R
 internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
     SettingsScreen(state = state, onEvent = viewModel::dispatchEvent, modifier = modifier)
+    state.actionsPickerSelection?.let { selection ->
+        ActionsShownDialog(
+            selection = selection,
+            onToggle = { viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(it)) },
+            onConfirm = { viewModel.dispatchEvent(SettingsEvent.PickerSaved) },
+            onDismiss = { viewModel.dispatchEvent(SettingsEvent.PickerDismissed) }
+        )
+    }
 }
 
 /** Settings: the actions shown, the floating button, feedback, reliability and about rows. */

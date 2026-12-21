@@ -8,8 +8,8 @@ import com.feature.actions.domain.model.Action
 /**
  * @property title the edition name for the top app bar: "PowerButton" or "PowerButton Pro".
  * Empty only until the ViewModel sets it in init.
- * @property actions the action tiles, in grid order. All six until the user can choose which ones
- * are shown.
+ * @property actions the action tiles, in grid order: the ones picked in Settings, all of them by
+ * default.
  * @property isServiceEnabled whether actions that need the Accessibility service can run.
  * @property proStoreUri the Pro app's store link; the free build shows the upsell card for it.
  * @property hasShortcuts whether this build has the floating button, tiles and widget (playPaid,

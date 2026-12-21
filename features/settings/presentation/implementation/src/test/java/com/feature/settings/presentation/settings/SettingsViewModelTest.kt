@@ -6,10 +6,12 @@ import com.feature.actions.domain.model.Action
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,12 +19,14 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val shownActions = FakeObserveShownActionsUseCase()
     private val hapticsEnabled = FakeObserveHapticsEnabledUseCase()
     private val setHapticsEnabled = FakeSetHapticsEnabledUseCase()
+    private val setShownActions = FakeSetShownActionsUseCase()
 
     private fun viewModel(hasShortcuts: Boolean = true) = SettingsViewModel(
         edition = edition(hasShortcuts),
         observeShownActions = shownActions,
         observeHapticsEnabled = hapticsEnabled,
-        setHapticsEnabled = setHapticsEnabled
+        setHapticsEnabled = setHapticsEnabled,
+        setShownActions = setShownActions
     )
 
     @Test
@@ -56,6 +60,54 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         hapticsEnabled.isEnabled.value = false
         runCurrent()
         assertFalse(viewModel.currentState.isHapticsEnabled)
+    }
+
+    @Test
+    fun thePickerOpensWithTheShownActionsAndSavesTheTickedOnes() = runTest(mainCoroutineRule.testDispatcher) {
+        shownActions.shown.value = listOf(Action.LOCK, Action.MUTE)
+        val viewModel = viewModel()
+        runCurrent()
+
+        viewModel.dispatchEvent(SettingsEvent.ActionsShownClicked)
+        runCurrent()
+        assertEquals(setOf(Action.LOCK, Action.MUTE), viewModel.currentState.actionsPickerSelection)
+
+        viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(Action.MUTE))
+        viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(Action.SCREENSHOT))
+        viewModel.dispatchEvent(SettingsEvent.PickerSaved)
+        runCurrent()
+
+        assertEquals(listOf(setOf(Action.LOCK, Action.SCREENSHOT)), setShownActions.saved)
+        assertNull(viewModel.currentState.actionsPickerSelection)
+    }
+
+    @Test
+    fun anEmptyPickIsNotSaved() = runTest(mainCoroutineRule.testDispatcher) {
+        shownActions.shown.value = listOf(Action.LOCK)
+        val viewModel = viewModel()
+        runCurrent()
+
+        viewModel.dispatchEvent(SettingsEvent.ActionsShownClicked)
+        viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(Action.LOCK))
+        viewModel.dispatchEvent(SettingsEvent.PickerSaved)
+        runCurrent()
+
+        assertTrue(setShownActions.saved.isEmpty())
+        assertEquals(emptySet<Action>(), viewModel.currentState.actionsPickerSelection)
+    }
+
+    @Test
+    fun dismissingThePickerChangesNothing() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+
+        viewModel.dispatchEvent(SettingsEvent.ActionsShownClicked)
+        viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(Action.LOCK))
+        viewModel.dispatchEvent(SettingsEvent.PickerDismissed)
+        runCurrent()
+
+        assertTrue(setShownActions.saved.isEmpty())
+        assertNull(viewModel.currentState.actionsPickerSelection)
     }
 
     private fun edition(hasShortcuts: Boolean) = AppEdition(
