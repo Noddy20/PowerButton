@@ -90,6 +90,26 @@ class CountingInterstitialGateTest {
     }
 
     @Test
+    fun aScreenshotAfterAnAdWaitsForTheAdToLeave() = runTest {
+        press()
+        press()
+        val start = testScheduler.currentTime
+
+        gate.run(Press.SCREENSHOT) { events += "screenshot at ${testScheduler.currentTime - start}" }
+
+        assertEquals(listOf("action", "action", "ad", "screenshot at 300"), events)
+    }
+
+    @Test
+    fun aScreenshotWithoutAnAdRunsAtOnce() = runTest {
+        val start = testScheduler.currentTime
+
+        gate.run(Press.SCREENSHOT) { events += "screenshot at ${testScheduler.currentTime - start}" }
+
+        assertEquals(listOf("screenshot at 0"), events)
+    }
+
+    @Test
     fun theCountSurvivesARestart() = runTest {
         press()
         press()

@@ -2,6 +2,7 @@ package com.core.ads
 
 import com.core.storage.preference.Preference
 import com.core.storage.preference.PreferencesKey
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,7 +39,14 @@ internal class CountingInterstitialGate(
             }
         }
         // The count was reset before the ad, so a press made while it shows doesn't see one due.
-        if (countBefore != null && !showAd()) preference.setValue(KEY, countBefore)
+        if (countBefore != null) {
+            if (!showAd()) {
+                preference.setValue(KEY, countBefore)
+            } else if (press == Press.SCREENSHOT) {
+                // So the closing ad isn't in the screenshot.
+                delay(SCREENSHOT_AFTER_AD_MILLIS)
+            }
+        }
         action()
     }
 
@@ -54,6 +62,7 @@ internal class CountingInterstitialGate(
     companion object {
         const val PRESSES_BEFORE_AD = 2
         const val VOLUME_DEBOUNCE_MILLIS = 3_000L
+        const val SCREENSHOT_AFTER_AD_MILLIS = 300L
         private val KEY = PreferencesKey.IntKey("ad_press_count")
     }
 }

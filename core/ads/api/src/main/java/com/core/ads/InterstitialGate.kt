@@ -6,7 +6,10 @@ enum class Press {
     ACTION,
 
     /** Volume up, down or mute. A run of quick presses counts once, since changing volume takes several. */
-    VOLUME
+    VOLUME,
+
+    /** A screenshot. Counts like [ACTION]; after an ad it waits for the ad to leave the screen. */
+    SCREENSHOT
 }
 
 /**

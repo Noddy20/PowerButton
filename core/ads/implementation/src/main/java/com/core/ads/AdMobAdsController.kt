@@ -23,7 +23,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** AdMob behind Google's consent platform (UMP). Nothing loads until consent allows ads. */
-internal class AdMobAdsController(private val context: Context, dispatchers: DispatchersProvider) : AdsController {
+internal class AdMobAdsController(
+    private val context: Context,
+    private val interstitial: AdMobInterstitial,
+    private val dispatchers: DispatchersProvider
+) : AdsController {
     private val consentInformation: ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val isSdkStarted = AtomicBoolean(false)
@@ -66,7 +70,10 @@ internal class AdMobAdsController(private val context: Context, dispatchers: Dis
         if (consentInformation.canRequestAds() && isSdkStarted.compareAndSet(false, true)) {
             // Google asks for the SDK to start off the main thread.
             scope.launch {
-                MobileAds.initialize(context) { canLoadAds.value = true }
+                MobileAds.initialize(context) {
+                    canLoadAds.value = true
+                    scope.launch(dispatchers.main) { interstitial.preload() }
+                }
             }
         }
     }

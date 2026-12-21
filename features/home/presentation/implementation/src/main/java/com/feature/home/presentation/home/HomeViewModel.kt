@@ -1,6 +1,8 @@
 package com.feature.home.presentation.home
 
 import androidx.lifecycle.viewModelScope
+import com.core.ads.InterstitialGate
+import com.core.ads.Press
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -29,7 +31,8 @@ internal class HomeViewModel @Inject constructor(
     private val showHiddenFloatingButton: ShowHiddenFloatingButtonUseCase,
     private val hapticFeedback: HapticFeedback,
     // Lazy: only a tile tap needs it, so building it stays off Home's start.
-    private val runAction: Lazy<RunActionUseCase>
+    private val runAction: Lazy<RunActionUseCase>,
+    private val interstitialGate: InterstitialGate
 ) : BaseViewModel<HomeState, HomeEvent, HomeEffect>() {
 
     init {
@@ -112,16 +115,27 @@ internal class HomeViewModel @Inject constructor(
 
     private fun run(action: Action) {
         viewModelScope.launch {
-            when (val result = runAction.get()(action)) {
+            var result: ActionResult = ActionResult.Done
+            // In the free build an interstitial may come first; the action runs once it's closed.
+            interstitialGate.run(action.press) { result = runAction.get()(action) }
+            when (val outcome = result) {
                 ActionResult.Done -> Unit
 
                 ActionResult.ServiceDisabled -> setState { copy(isServiceOffSheetShown = true) }
 
                 is ActionResult.Failed -> {
-                    Logger.w("$action failed: ${result.reason}")
+                    Logger.w("$action failed: ${outcome.reason}")
                     dispatchEffect { HomeEffect.ShowActionFailed(action) }
                 }
             }
         }
     }
 }
+
+/** How the interstitial gate counts a press of this action. */
+private val Action.press: Press
+    get() = when (this) {
+        Action.VOLUME_UP, Action.VOLUME_DOWN, Action.MUTE -> Press.VOLUME
+        Action.SCREENSHOT -> Press.SCREENSHOT
+        Action.LOCK, Action.POWER_MENU -> Press.ACTION
+    }

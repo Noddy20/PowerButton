@@ -1,5 +1,7 @@
 package com.feature.home.presentation.home
 
+import com.core.ads.FakeInterstitialGate
+import com.core.ads.Press
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.haptics.FakeHapticFeedback
@@ -36,6 +38,8 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         proStoreUri = null
     )
 
+    private val interstitialGate = FakeInterstitialGate()
+
     private fun newViewModel(edition: AppEdition = this.edition) = HomeViewModel(
         edition = edition,
         observeServiceEnabled = serviceEnabled,
@@ -44,7 +48,8 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         setFloatingButtonEnabled = setFloatingEnabled,
         showHiddenFloatingButton = showHidden,
         hapticFeedback = haptics,
-        runAction = { runAction }
+        runAction = { runAction },
+        interstitialGate = interstitialGate
     )
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
@@ -80,6 +85,19 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         serviceEnabled.isEnabled.value = false
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
+    }
+
+    @Test
+    fun actionsGoThroughTheInterstitialGateAsTheirKindOfPress() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        listOf(Action.LOCK, Action.MUTE, Action.SCREENSHOT).forEach {
+            viewModel.dispatchEvent(HomeEvent.ActionClicked(it))
+        }
+        runCurrent()
+
+        assertEquals(listOf(Press.ACTION, Press.VOLUME, Press.SCREENSHOT), interstitialGate.presses)
+        assertEquals(listOf(Action.LOCK, Action.MUTE, Action.SCREENSHOT), runAction.actions)
     }
 
     @Test

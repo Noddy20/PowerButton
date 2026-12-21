@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.core.edition)
     implementation(projects.core.ads.api)
     testImplementation(projects.core.testUtils)
+    testImplementation(testFixtures(projects.core.ads.api))
     testImplementation(testFixtures(projects.features.actions.domain.api))
     testImplementation(testFixtures(projects.features.onboarding.domain.api))
     testImplementation(testFixtures(projects.features.settings.domain.api))
