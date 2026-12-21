@@ -78,10 +78,14 @@ android {
         }
     }
 
-    // src/play holds what both Play builds share.
+    // Shared source sets: src/play for both Play builds, src/noAds for the builds without ads.
     sourceSets {
         named("playFree") { res.directories.add("src/play/res") }
-        named("playPaid") { res.directories.add("src/play/res") }
+        named("playPaid") {
+            res.directories.add("src/play/res")
+            kotlin.directories.add("src/noAds/java")
+        }
+        named("fdroid") { kotlin.directories.add("src/noAds/java") }
     }
 
     buildTypes {
@@ -154,6 +158,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)
     implementation(projects.core.startup)
+    implementation(projects.core.ads.api)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)
