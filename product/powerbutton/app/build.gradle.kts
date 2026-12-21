@@ -103,4 +103,6 @@ dependencies {
     "fdroidImplementation"(projects.features.floatingButton.presentation.implementation)
     "playPaidImplementation"(projects.features.quickSettings.presentation.implementation)
     "fdroidImplementation"(projects.features.quickSettings.presentation.implementation)
+    "playPaidImplementation"(projects.features.widget.presentation.implementation)
+    "fdroidImplementation"(projects.features.widget.presentation.implementation)
 }

@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_label">PowerButton</string>
+    <string name="widget_description">PowerButton actions on your home screen</string>
+</resources>
