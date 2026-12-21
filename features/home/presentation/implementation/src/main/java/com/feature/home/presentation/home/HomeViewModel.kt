@@ -20,7 +20,11 @@ internal class HomeViewModel @Inject constructor(observeServiceEnabled: ObserveS
 
     override fun createInitialState() = HomeState()
 
-    override fun handleEvent(event: HomeEvent) = Unit
+    override fun handleEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.ActionClicked -> Unit
+        }
+    }
 
     override fun handleEffect(effect: Effect) = Unit
 }

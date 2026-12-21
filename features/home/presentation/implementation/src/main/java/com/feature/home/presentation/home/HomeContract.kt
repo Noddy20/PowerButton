@@ -13,7 +13,9 @@ import com.feature.actions.domain.model.Action
 internal data class HomeState(val actions: List<Action> = Action.entries, val isServiceEnabled: Boolean = false) :
     ViewStateModel
 
-/** Tapping a tile arrives with T26. */
-internal sealed interface HomeEvent : Event
+internal sealed interface HomeEvent : Event {
+    /** Running the action arrives with T26. */
+    data class ActionClicked(val action: Action) : HomeEvent
+}
 
 internal sealed interface HomeEffect : Effect
