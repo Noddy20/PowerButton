@@ -13,6 +13,7 @@ import com.feature.actions.domain.model.Action
  * @property isHapticsEnabled whether taps vibrate.
  * @property actionsPickerSelection the ticked actions while the "Actions shown" picker is open, or
  * null when it's closed.
+ * @property isBatteryHelpShown whether the battery optimisation help dialog is open.
  */
 internal data class SettingsState(
     val shownActions: List<Action> = Action.entries,
@@ -20,7 +21,8 @@ internal data class SettingsState(
     val isFloatingButtonOn: Boolean = false,
     val isStartOnBootOn: Boolean = true,
     val isHapticsEnabled: Boolean = true,
-    val actionsPickerSelection: Set<Action>? = null
+    val actionsPickerSelection: Set<Action>? = null,
+    val isBatteryHelpShown: Boolean = false
 ) : ViewStateModel
 
 internal sealed interface SettingsEvent : Event {
@@ -40,9 +42,20 @@ internal sealed interface SettingsEvent : Event {
 
     data object BatteryFixClicked : SettingsEvent
 
+    data object BatterySettingsClicked : SettingsEvent
+
+    data object BatteryStepsClicked : SettingsEvent
+
+    data object BatteryHelpDismissed : SettingsEvent
+
     data object SourceCodeClicked : SettingsEvent
 
     data object PrivacyClicked : SettingsEvent
 }
 
-internal sealed interface SettingsEffect : Effect
+internal sealed interface SettingsEffect : Effect {
+    data object OpenBatteryOptimizationSettings : SettingsEffect
+
+    /** dontkillmyapp.com's steps for this phone's manufacturer. */
+    data object OpenManufacturerBatterySteps : SettingsEffect
+}

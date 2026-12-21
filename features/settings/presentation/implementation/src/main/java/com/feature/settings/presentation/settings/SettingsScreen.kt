@@ -1,5 +1,6 @@
 package com.feature.settings.presentation.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +35,15 @@ import com.feature.settings.presentation.R
 @Composable
 internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                SettingsEffect.OpenBatteryOptimizationSettings -> context.openBatteryOptimizationSettings()
+                SettingsEffect.OpenManufacturerBatterySteps -> context.openUrl(dontKillMyAppUrl(Build.MANUFACTURER))
+            }
+        }
+    }
     SettingsScreen(state = state, onEvent = viewModel::dispatchEvent, modifier = modifier)
     state.actionsPickerSelection?.let { selection ->
         ActionsShownDialog(
@@ -39,6 +51,13 @@ internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsVie
             onToggle = { viewModel.dispatchEvent(SettingsEvent.PickerActionToggled(it)) },
             onConfirm = { viewModel.dispatchEvent(SettingsEvent.PickerSaved) },
             onDismiss = { viewModel.dispatchEvent(SettingsEvent.PickerDismissed) }
+        )
+    }
+    if (state.isBatteryHelpShown) {
+        BatteryHelpDialog(
+            onOpenSettings = { viewModel.dispatchEvent(SettingsEvent.BatterySettingsClicked) },
+            onOpenSteps = { viewModel.dispatchEvent(SettingsEvent.BatteryStepsClicked) },
+            onDismiss = { viewModel.dispatchEvent(SettingsEvent.BatteryHelpDismissed) }
         )
     }
 }

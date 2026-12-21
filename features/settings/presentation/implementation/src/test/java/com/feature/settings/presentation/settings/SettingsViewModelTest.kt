@@ -7,6 +7,8 @@ import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -108,6 +110,31 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
 
         assertTrue(setShownActions.saved.isEmpty())
         assertNull(viewModel.currentState.actionsPickerSelection)
+    }
+
+    @Test
+    fun fixOpensTheBatteryHelpAndItsChoicesOpenTheirPages() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+
+        viewModel.dispatchEvent(SettingsEvent.BatteryFixClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isBatteryHelpShown)
+
+        viewModel.dispatchEvent(SettingsEvent.BatterySettingsClicked)
+        runCurrent()
+        assertFalse(viewModel.currentState.isBatteryHelpShown)
+
+        viewModel.dispatchEvent(SettingsEvent.BatteryFixClicked)
+        viewModel.dispatchEvent(SettingsEvent.BatteryStepsClicked)
+        runCurrent()
+
+        assertEquals(
+            listOf(SettingsEffect.OpenBatteryOptimizationSettings, SettingsEffect.OpenManufacturerBatterySteps),
+            effects
+        )
     }
 
     private fun edition(hasShortcuts: Boolean) = AppEdition(

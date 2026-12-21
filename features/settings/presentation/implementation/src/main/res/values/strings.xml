@@ -17,6 +17,9 @@
     <string name="settings_battery_title">Battery optimisation</string>
     <string name="settings_battery_summary">Keep PowerButton running in background</string>
     <string name="settings_battery_fix">Fix</string>
+    <string name="settings_battery_help_body">Some phones stop apps in the background to save battery, which can stop PowerButton’s Accessibility service. Set PowerButton to “Not optimised” or “Unrestricted”. Some phone makers need extra steps.</string>
+    <string name="settings_battery_help_open_settings">Open battery settings</string>
+    <string name="settings_battery_help_steps">Steps for my phone</string>
     <string name="settings_section_about">About</string>
     <string name="settings_source_code_title">Source code</string>
     <string name="settings_source_code_summary">Open source · Apache-2.0</string>

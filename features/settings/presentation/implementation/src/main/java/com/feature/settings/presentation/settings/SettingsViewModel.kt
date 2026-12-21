@@ -59,10 +59,23 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.PickerDismissed -> setState { copy(actionsPickerSelection = null) }
 
-            // Not handled yet: the floating button and the system links come next.
+            SettingsEvent.BatteryFixClicked -> setState { copy(isBatteryHelpShown = true) }
+
+            SettingsEvent.BatterySettingsClicked -> {
+                setState { copy(isBatteryHelpShown = false) }
+                dispatchEffect { SettingsEffect.OpenBatteryOptimizationSettings }
+            }
+
+            SettingsEvent.BatteryStepsClicked -> {
+                setState { copy(isBatteryHelpShown = false) }
+                dispatchEffect { SettingsEffect.OpenManufacturerBatterySteps }
+            }
+
+            SettingsEvent.BatteryHelpDismissed -> setState { copy(isBatteryHelpShown = false) }
+
+            // Not handled yet: the floating button and the about links come next.
             is SettingsEvent.FloatingButtonToggled,
             is SettingsEvent.StartOnBootToggled,
-            SettingsEvent.BatteryFixClicked,
             SettingsEvent.SourceCodeClicked,
             SettingsEvent.PrivacyClicked -> Unit
         }
