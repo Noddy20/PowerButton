@@ -7,6 +7,9 @@ plugins {
 dependencies {
     api(projects.features.home.presentation.api)
     implementation(projects.core.architecture.presentation.api)
+    implementation(projects.features.onboarding.domain.api)
+    implementation(projects.features.onboarding.presentation.api)
     implementation(projects.core.designSystem)
     testImplementation(projects.core.testUtils)
+    testImplementation(testFixtures(projects.features.onboarding.domain.api))
 }
