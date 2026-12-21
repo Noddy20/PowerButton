@@ -83,7 +83,7 @@ modules {
         }
 
         parentModule("crash-reporting") {
-            mainModules("api")
+            mainModules("api", "implementation")
         }
 
         parentModule("analytics") {

@@ -82,13 +82,9 @@ android {
 
     // Shared source sets: src/play for both Play builds, src/noAds for the builds without ads.
     sourceSets {
-        named("playFree") {
-            res.directories.add("src/play/res")
-            kotlin.directories.add("src/play/java")
-        }
+        named("playFree") { res.directories.add("src/play/res") }
         named("playPaid") {
             res.directories.add("src/play/res")
-            kotlin.directories.add("src/play/java")
             kotlin.directories.add("src/noAds/java")
         }
         named("fdroid") { kotlin.directories.add("src/noAds/java") }
@@ -184,6 +180,9 @@ dependencies {
     // Firebase Analytics is only in the Play builds; fdroid binds NoAnalytics.
     "playFreeImplementation"(projects.core.analytics.implementation)
     "playPaidImplementation"(projects.core.analytics.implementation)
+    // Crashlytics too, following the same consent; fdroid binds NoCrashReporter.
+    "playFreeImplementation"(projects.core.crashReporting.implementation)
+    "playPaidImplementation"(projects.core.crashReporting.implementation)
 
     // Ads (AdMob and UMP) are only in playFree; playPaid and fdroid bind NoAdsController.
     "playFreeImplementation"(projects.core.ads.implementation)
