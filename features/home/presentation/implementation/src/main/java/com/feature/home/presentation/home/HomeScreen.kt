@@ -47,10 +47,6 @@ private const val GRID_COLUMNS = 2
 
 private const val PREVIEW_TITLE = "PowerButton"
 
-private const val MARKET_PREFIX = "market://"
-
-private const val PLAY_WEB_PREFIX = "https://play.google.com/store/apps/"
-
 @Composable
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
@@ -157,16 +153,20 @@ private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
     }
 }
 
-/** Opens [uri] in a store app, or the Play web page when no app handles market:// links. */
+/** Opens [uri] in a store app, or the Play web page when no app handles a market:// link. */
 private fun Context.openStore(uri: String) {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
-    } catch (_: ActivityNotFoundException) {
-        val webUri = uri.replaceFirst(MARKET_PREFIX, PLAY_WEB_PREFIX)
+    } catch (e: ActivityNotFoundException) {
+        val webUri = playWebFallback(uri)
+        if (webUri == null) {
+            Logger.w("No app opens $uri", e)
+            return
+        }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, webUri.toUri()))
-        } catch (e: ActivityNotFoundException) {
-            Logger.w("No app opens $webUri", e)
+        } catch (webError: ActivityNotFoundException) {
+            Logger.w("No app opens $webUri", webError)
         }
     }
 }
