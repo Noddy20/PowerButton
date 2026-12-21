@@ -3,6 +3,7 @@ package com.feature.onboarding.presentation.disclosure
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -41,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.designsystem.compose.BorderRadius
 import com.core.designsystem.compose.PowerButtonIcons
@@ -80,9 +84,14 @@ internal fun AccessibilityDisclosureRoute(
         viewModel.effect.collect { effect ->
             when (effect) {
                 AccessibilityDisclosureEffect.OpenAccessibilitySettings -> context.openAccessibilitySettings()
+                AccessibilityDisclosureEffect.OpenAppInfo -> context.openAppInfo()
                 AccessibilityDisclosureEffect.Finished -> currentOnFinish()
             }
         }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.Resumed)
     }
 
     AccessibilityDisclosureScreen(
@@ -90,12 +99,20 @@ internal fun AccessibilityDisclosureRoute(
         onEvent = viewModel::dispatchEvent,
         modifier = modifier
     )
+
+    if (state.isRestrictedSettingsHelpShown) {
+        RestrictedSettingsHelpSheet(
+            onOpenAppInfoClick = { viewModel.dispatchEvent(AccessibilityDisclosureEvent.OpenAppInfoClicked) },
+            onDismiss = { viewModel.dispatchEvent(AccessibilityDisclosureEvent.RestrictedSettingsHelpDismissed) }
+        )
+    }
 }
 
 /**
  * The prominent disclosure Play's AccessibilityService policy asks for: what the service does
  * and never does, then an explicit "Agree and continue". After consent the button reopens the
- * settings, for users who come back without turning the service on.
+ * settings, for users who come back without turning the service on, and where Android 13+ may
+ * block the service, "Can't turn it on?" opens [RestrictedSettingsHelpSheet].
  */
 @Composable
 internal fun AccessibilityDisclosureScreen(
@@ -111,7 +128,12 @@ internal fun AccessibilityDisclosureScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             DisclosureContent(
-                Modifier
+                onRestrictedSettingsHelpClick = if (state.showsRestrictedSettingsHelpButton) {
+                    { onEvent(AccessibilityDisclosureEvent.RestrictedSettingsHelpClicked) }
+                } else {
+                    null
+                },
+                modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             )
@@ -141,7 +163,7 @@ internal fun AccessibilityDisclosureScreen(
 }
 
 @Composable
-private fun DisclosureContent(modifier: Modifier = Modifier) {
+private fun DisclosureContent(onRestrictedSettingsHelpClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.smd)) {
         Box(
             modifier = Modifier
@@ -184,6 +206,15 @@ private fun DisclosureContent(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (onRestrictedSettingsHelpClick != null) {
+            AppButton(
+                text = stringResource(R.string.onboarding_restricted_help_button),
+                onClick = onRestrictedSettingsHelpClick,
+                style = AppButtonStyle.Text,
+                // Lines the label up with the text above; the button pads its label by Spacing.lg.
+                modifier = Modifier.offset(x = -Spacing.lg)
+            )
+        }
     }
 }
 
@@ -229,6 +260,10 @@ private fun Context.openAccessibilitySettings() {
     }
 }
 
+private fun Context.openAppInfo() {
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+}
+
 @Preview(name = "Light", widthDp = 360, heightDp = 800)
 @Composable
 private fun AccessibilityDisclosureLightPreview() {
@@ -250,6 +285,17 @@ private fun AccessibilityDisclosureDarkPreview() {
 private fun AccessibilityDisclosureAgreedPreview() {
     PowerButtonTheme {
         AccessibilityDisclosureScreen(state = AccessibilityDisclosureState(hasAgreed = true), onEvent = {})
+    }
+}
+
+@Preview(name = "After consent, restricted settings help", widthDp = 360, heightDp = 800)
+@Composable
+private fun AccessibilityDisclosureRestrictedPreview() {
+    PowerButtonTheme {
+        AccessibilityDisclosureScreen(
+            state = AccessibilityDisclosureState(hasAgreed = true, offersRestrictedSettingsHelp = true),
+            onEvent = {}
+        )
     }
 }
 
