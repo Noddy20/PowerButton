@@ -1,0 +1,39 @@
+package com.feature.settings.presentation.settings
+
+import com.core.architecture.presentation.effect.Effect
+import com.core.architecture.presentation.event.Event
+import com.core.architecture.presentation.model.ViewStateModel
+import com.feature.actions.domain.model.Action
+
+/**
+ * @property shownActions the actions Home shows, for the "Actions shown" summary.
+ * @property hasShortcuts whether this build has the floating button, which shows its section.
+ * @property isFloatingButtonOn the floating button switch.
+ * @property isStartOnBootOn whether the floating button comes back after a restart. On by default.
+ * @property isHapticsEnabled whether taps vibrate.
+ */
+internal data class SettingsState(
+    val shownActions: List<Action> = Action.entries,
+    val hasShortcuts: Boolean = false,
+    val isFloatingButtonOn: Boolean = false,
+    val isStartOnBootOn: Boolean = true,
+    val isHapticsEnabled: Boolean = true
+) : ViewStateModel
+
+internal sealed interface SettingsEvent : Event {
+    data object ActionsShownClicked : SettingsEvent
+
+    data class FloatingButtonToggled(val isOn: Boolean) : SettingsEvent
+
+    data class StartOnBootToggled(val isOn: Boolean) : SettingsEvent
+
+    data class HapticsToggled(val isOn: Boolean) : SettingsEvent
+
+    data object BatteryFixClicked : SettingsEvent
+
+    data object SourceCodeClicked : SettingsEvent
+
+    data object PrivacyClicked : SettingsEvent
+}
+
+internal sealed interface SettingsEffect : Effect

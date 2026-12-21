@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -26,9 +28,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,11 +40,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
 import com.core.designsystem.compose.component.ActionTile
 import com.core.logger.Logger
 import com.feature.actions.domain.model.Action
+import com.feature.actions.presentation.iconRes
+import com.feature.actions.presentation.labelRes
 import com.feature.home.presentation.R
 
 private const val GRID_COLUMNS = 2
@@ -50,6 +57,7 @@ private const val PREVIEW_TITLE = "PowerButton"
 @Composable
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -58,10 +66,13 @@ internal fun HomeRoute(
     val resources = LocalResources.current
     val context = LocalContext.current
     val currentOnOpenAccessibilityDisclosure by rememberUpdatedState(onOpenAccessibilityDisclosure)
+    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 HomeEffect.OpenAccessibilityDisclosure -> currentOnOpenAccessibilityDisclosure()
+
+                HomeEffect.OpenSettings -> currentOnOpenSettings()
 
                 is HomeEffect.OpenStore -> context.openStore(effect.uri)
 
@@ -102,13 +113,23 @@ internal fun HomeScreen(
                 .padding(start = Spacing.md, top = Spacing.sm, end = Spacing.md, bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd)
         ) {
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .padding(vertical = Spacing.sm)
-                    .semantics { heading() }
-            )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = Spacing.sm)
+                        .semantics { heading() }
+                )
+                IconButton(onClick = { onEvent(HomeEvent.SettingsClicked) }) {
+                    Icon(
+                        painter = painterResource(PowerButtonIcons.Settings),
+                        contentDescription = stringResource(R.string.home_settings),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Text(
                 text = stringResource(R.string.home_hint),
                 style = MaterialTheme.typography.bodyMedium,

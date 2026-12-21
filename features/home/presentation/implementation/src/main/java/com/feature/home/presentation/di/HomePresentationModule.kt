@@ -4,6 +4,7 @@ import com.core.architecture.presentation.navigation.EntryProviderInstaller
 import com.feature.home.presentation.home.HomeRoute as HomeScreenRoute
 import com.feature.home.presentation.navigation.HomeRoute
 import com.feature.onboarding.presentation.navigation.AccessibilityDisclosureKey
+import com.feature.settings.presentation.navigation.SettingsKey
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,7 +18,10 @@ internal object HomePresentationModule {
     @IntoSet
     fun providesHomeEntries(): EntryProviderInstaller = EntryProviderInstaller { navigator ->
         entry<HomeRoute> {
-            HomeScreenRoute(onOpenAccessibilityDisclosure = { navigator.navigate(AccessibilityDisclosureKey) })
+            HomeScreenRoute(
+                onOpenAccessibilityDisclosure = { navigator.navigate(AccessibilityDisclosureKey) },
+                onOpenSettings = { navigator.navigate(SettingsKey) }
+            )
         }
     }
 }

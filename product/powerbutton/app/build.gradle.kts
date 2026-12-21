@@ -90,6 +90,7 @@ dependencies {
     implementation(projects.features.onboarding.domain.implementation)
     implementation(projects.features.settings.data.implementation)
     implementation(projects.features.settings.domain.implementation)
+    implementation(projects.features.settings.presentation.implementation)
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
 }

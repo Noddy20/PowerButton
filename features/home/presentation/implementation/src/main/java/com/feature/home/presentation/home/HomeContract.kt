@@ -39,6 +39,8 @@ internal sealed interface HomeEvent : Event {
 
     data object GetProClicked : HomeEvent
 
+    data object SettingsClicked : HomeEvent
+
     /** Shows or hides the floating button. Not handled yet. */
     data class FloatingButtonToggled(val isOn: Boolean) : HomeEvent
 
@@ -51,6 +53,8 @@ internal sealed interface HomeEvent : Event {
 
 internal sealed interface HomeEffect : Effect {
     data object OpenAccessibilityDisclosure : HomeEffect
+
+    data object OpenSettings : HomeEffect
 
     data class ShowActionFailed(val action: Action) : HomeEffect
 

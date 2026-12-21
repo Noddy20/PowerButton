@@ -50,6 +50,8 @@ internal class HomeViewModel @Inject constructor(
 
             HomeEvent.ServiceOffSheetDismissed -> setState { copy(isServiceOffSheetShown = false) }
 
+            HomeEvent.SettingsClicked -> dispatchEffect { HomeEffect.OpenSettings }
+
             HomeEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
                 dispatchEffect { HomeEffect.OpenStore(uri) }
             }

@@ -166,4 +166,14 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         assertEquals(before, viewModel.currentState)
         assertEquals(emptyList<HomeEffect>(), effects)
     }
+
+    @Test
+    fun theSettingsButtonOpensSettings() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, effects) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(HomeEvent.SettingsClicked)
+        runCurrent()
+
+        assertEquals(listOf(HomeEffect.OpenSettings), effects)
+    }
 }

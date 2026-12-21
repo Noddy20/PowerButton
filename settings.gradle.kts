@@ -99,6 +99,7 @@ modules {
         parentModule("actions") {
             parentModule("data") { mainModules("api", "implementation") }
             parentModule("domain") { mainModules("api", "implementation") }
+            parentModule("presentation") { mainModules("api") }
         }
         parentModule("home") {
             parentModule("presentation") { mainModules("api", "implementation") }
@@ -111,6 +112,7 @@ modules {
         parentModule("settings") {
             parentModule("data") { mainModules("api", "implementation") }
             parentModule("domain") { mainModules("api", "implementation") }
+            parentModule("presentation") { mainModules("api", "implementation") }
         }
     }
 }
