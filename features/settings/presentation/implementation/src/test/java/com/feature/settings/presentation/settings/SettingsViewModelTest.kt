@@ -23,8 +23,10 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val setHapticsEnabled = FakeSetHapticsEnabledUseCase()
     private val setShownActions = FakeSetShownActionsUseCase()
 
-    private fun viewModel(hasShortcuts: Boolean = true) = SettingsViewModel(
-        edition = edition(hasShortcuts),
+    private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
+
+    private fun viewModel(edition: AppEdition) = SettingsViewModel(
+        edition = edition,
         observeShownActions = shownActions,
         observeHapticsEnabled = hapticsEnabled,
         setHapticsEnabled = setHapticsEnabled,
@@ -157,10 +159,28 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         )
     }
 
+    @Test
+    fun getProOpensTheProListingInTheFreeBuild() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel(hasShortcuts = false)
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertEquals(PRO_URI, viewModel.currentState.proStoreUri)
+
+        viewModel.dispatchEvent(SettingsEvent.GetProClicked)
+        runCurrent()
+
+        assertEquals(listOf(SettingsEffect.OpenStore(PRO_URI)), effects)
+    }
+
     private fun edition(hasShortcuts: Boolean) = AppEdition(
         editionName = "PowerButton",
         showsAds = !hasShortcuts,
         hasShortcuts = hasShortcuts,
-        proStoreUri = null
+        proStoreUri = if (hasShortcuts) null else PRO_URI
     )
+
+    private companion object {
+        const val PRO_URI = "market://details?id=com.nnk.powerbutton.pro"
+    }
 }

@@ -8,6 +8,8 @@ import com.feature.actions.domain.model.Action
 /**
  * @property shownActions the actions Home shows, for the "Actions shown" summary.
  * @property hasShortcuts whether this build has the floating button, which shows its section.
+ * @property proStoreUri the Pro app's store link; the free build shows a locked floating button
+ * section with "Get Pro" for it.
  * @property isFloatingButtonOn the floating button switch.
  * @property isStartOnBootOn whether the floating button comes back after a restart. On by default.
  * @property isHapticsEnabled whether taps vibrate.
@@ -18,6 +20,7 @@ import com.feature.actions.domain.model.Action
 internal data class SettingsState(
     val shownActions: List<Action> = Action.entries,
     val hasShortcuts: Boolean = false,
+    val proStoreUri: String? = null,
     val isFloatingButtonOn: Boolean = false,
     val isStartOnBootOn: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -27,6 +30,8 @@ internal data class SettingsState(
 
 internal sealed interface SettingsEvent : Event {
     data object ActionsShownClicked : SettingsEvent
+
+    data object GetProClicked : SettingsEvent
 
     data class PickerActionToggled(val action: Action) : SettingsEvent
 
@@ -60,4 +65,6 @@ internal sealed interface SettingsEffect : Effect {
     data object OpenManufacturerBatterySteps : SettingsEffect
 
     data class OpenUrl(val url: String) : SettingsEffect
+
+    data class OpenStore(val uri: String) : SettingsEffect
 }

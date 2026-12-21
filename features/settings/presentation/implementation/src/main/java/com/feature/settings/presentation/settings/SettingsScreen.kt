@@ -28,6 +28,7 @@ import com.core.designsystem.compose.component.ButtonListItem
 import com.core.designsystem.compose.component.NavigationListItem
 import com.core.designsystem.compose.component.SectionHeader
 import com.core.designsystem.compose.component.SwitchListItem
+import com.core.ktx.androidktx.store.openStore
 import com.feature.actions.domain.model.Action
 import com.feature.actions.presentation.labelRes
 import com.feature.settings.presentation.R
@@ -42,6 +43,7 @@ internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsVie
                 SettingsEffect.OpenBatteryOptimizationSettings -> context.openBatteryOptimizationSettings()
                 SettingsEffect.OpenManufacturerBatterySteps -> context.openUrl(dontKillMyAppUrl(Build.MANUFACTURER))
                 is SettingsEffect.OpenUrl -> context.openUrl(effect.url)
+                is SettingsEffect.OpenStore -> context.openStore(effect.uri)
             }
         }
     }
@@ -105,6 +107,15 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
                     checked = state.isStartOnBootOn,
                     onCheckedChange = { onEvent(SettingsEvent.StartOnBootToggled(it)) }
                 )
+            } else if (state.proStoreUri != null) {
+                SectionHeader(text = stringResource(R.string.settings_section_floating_locked))
+                ButtonListItem(
+                    title = stringResource(R.string.settings_floating_title),
+                    summary = stringResource(R.string.settings_floating_locked_summary),
+                    icon = PowerButtonIcons.Bubble,
+                    buttonText = stringResource(R.string.settings_get_pro),
+                    onButtonClick = { onEvent(SettingsEvent.GetProClicked) }
+                )
             }
 
             SectionHeader(text = stringResource(R.string.settings_section_feedback))
@@ -157,7 +168,9 @@ private fun SettingsScreenProPreview() {
 @Preview(name = "Free", widthDp = 360, heightDp = 800)
 @Composable
 private fun SettingsScreenFreePreview() {
-    PowerButtonTheme(darkTheme = false) { SettingsScreen(state = SettingsState(), onEvent = {}) }
+    PowerButtonTheme(darkTheme = false) {
+        SettingsScreen(state = SettingsState(proStoreUri = "market://details?id=pro"), onEvent = {})
+    }
 }
 
 @Preview(name = "Dark", widthDp = 360, heightDp = 800)

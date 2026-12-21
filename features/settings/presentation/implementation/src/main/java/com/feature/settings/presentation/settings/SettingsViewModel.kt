@@ -24,7 +24,7 @@ internal class SettingsViewModel @Inject constructor(
     init {
         // Not in createInitialState: BaseViewModel builds the initial state while it is itself
         // being constructed, before this class's constructor properties are set.
-        setState { copy(hasShortcuts = edition.hasShortcuts) }
+        setState { copy(hasShortcuts = edition.hasShortcuts, proStoreUri = edition.proStoreUri) }
         viewModelScope.launch {
             observeShownActions().collect { actions -> setState { copy(shownActions = actions) } }
         }
@@ -72,6 +72,10 @@ internal class SettingsViewModel @Inject constructor(
             }
 
             SettingsEvent.BatteryHelpDismissed -> setState { copy(isBatteryHelpShown = false) }
+
+            SettingsEvent.GetProClicked -> currentState.proStoreUri?.let { uri ->
+                dispatchEffect { SettingsEffect.OpenStore(uri) }
+            }
 
             SettingsEvent.SourceCodeClicked -> dispatchEffect { SettingsEffect.OpenUrl(SOURCE_CODE_URL) }
 

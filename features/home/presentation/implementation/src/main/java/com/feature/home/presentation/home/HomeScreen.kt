@@ -1,8 +1,5 @@
 package com.feature.home.presentation.home
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,14 +36,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
 import com.core.designsystem.compose.component.ActionTile
-import com.core.logger.Logger
+import com.core.ktx.androidktx.store.openStore
 import com.feature.actions.domain.model.Action
 import com.feature.actions.presentation.iconRes
 import com.feature.actions.presentation.labelRes
@@ -178,24 +174,6 @@ private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
                 // Keeps a lone last tile at column width.
                 repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
-        }
-    }
-}
-
-/** Opens [uri] in a store app, or the Play web page when no app handles a market:// link. */
-private fun Context.openStore(uri: String) {
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
-    } catch (e: ActivityNotFoundException) {
-        val webUri = playWebFallback(uri)
-        if (webUri == null) {
-            Logger.w("No app opens $uri", e)
-            return
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, webUri.toUri()))
-        } catch (webError: ActivityNotFoundException) {
-            Logger.w("No app opens $webUri", webError)
         }
     }
 }
