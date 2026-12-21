@@ -1,6 +1,8 @@
 package com.feature.floatingbutton.data.di
 
 import com.core.storage.preference.Preference
+import com.feature.floatingbutton.data.bubble.BubbleHintRepository
+import com.feature.floatingbutton.data.bubble.BubbleHintRepositoryImpl
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.bubble.BubblePositionRepositoryImpl
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
@@ -24,4 +26,9 @@ internal object FloatingButtonDataModule {
     @Singleton
     fun providesBubblePositionRepository(preference: Preference): BubblePositionRepository =
         BubblePositionRepositoryImpl(preference)
+
+    @Provides
+    @Singleton
+    fun providesBubbleHintRepository(preference: Preference): BubbleHintRepository =
+        BubbleHintRepositoryImpl(preference)
 }

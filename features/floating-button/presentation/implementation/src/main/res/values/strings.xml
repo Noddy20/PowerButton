@@ -1,3 +1,4 @@
 <resources>
     <string name="floating_button_description">PowerButton actions</string>
+    <string name="floating_button_hint">Tap to open · Drag to move</string>
 </resources>

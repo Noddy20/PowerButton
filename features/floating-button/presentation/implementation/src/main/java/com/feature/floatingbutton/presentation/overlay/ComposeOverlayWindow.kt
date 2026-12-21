@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -17,7 +18,7 @@ import com.core.designsystem.compose.PowerButtonTheme
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.presentation.bubble.BubbleDragTracker
 import com.feature.floatingbutton.presentation.bubble.BubblePlacement
-import com.feature.floatingbutton.presentation.bubble.FloatingBubble
+import com.feature.floatingbutton.presentation.bubble.IdleFadingBubble
 import com.feature.floatingbutton.presentation.bubble.ScreenSize
 
 /**
@@ -35,6 +36,8 @@ internal class ComposeOverlayWindow(
     private var view: ComposeView? = null
     private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var position = BubblePosition(0, 0)
+    private val touchCount = mutableIntStateOf(0)
+    private var hint: HintWindow? = null
 
     private val configurationCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
@@ -45,14 +48,14 @@ internal class ComposeOverlayWindow(
         override fun onLowMemory() = Unit
     }
 
-    override fun show(saved: BubblePosition?) {
+    override fun show(saved: BubblePosition?, showHint: Boolean) {
         if (view != null) return
         val owner = OverlayLifecycleOwner().also { lifecycleOwner = it }
         val composeView = ComposeView(service).apply {
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { PowerButtonTheme { FloatingBubble() } }
+            setContent { PowerButtonTheme { IdleFadingBubble(touchCount = touchCount.intValue) } }
             setOnTouchListener(touchListener())
         }
         owner.onShow()
@@ -63,10 +66,20 @@ internal class ComposeOverlayWindow(
         windowManager.addView(composeView, params)
         view = composeView
         service.registerComponentCallbacks(configurationCallbacks)
+        if (showHint) {
+            hint = HintWindow(service, windowManager).also { it.show(position, placement(), screen()) }
+            composeView.postDelayed(::dismissHint, HINT_MILLIS)
+        }
+    }
+
+    private fun dismissHint() {
+        hint?.hide()
+        hint = null
     }
 
     override fun hide() {
         val shown = view ?: return
+        dismissHint()
         service.unregisterComponentCallbacks(configurationCallbacks)
         windowManager.removeView(shown)
         view = null
@@ -90,6 +103,8 @@ internal class ComposeOverlayWindow(
         return View.OnTouchListener { touched, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    touchCount.intValue++
+                    dismissHint()
                     dragStart = position
                     tracker.down(event.rawX, event.rawY)
                 }
@@ -147,5 +162,8 @@ internal class ComposeOverlayWindow(
     private companion object {
         /** The 56 dp bubble plus its 8 dp shadow margin on each side. */
         const val BUBBLE_WINDOW_DP = 72
+
+        /** How long the one-time hint stays, unless the bubble is touched first. */
+        const val HINT_MILLIS = 4_000L
     }
 }

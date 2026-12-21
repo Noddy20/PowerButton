@@ -3,6 +3,7 @@ package com.feature.floatingbutton.presentation.overlay
 import android.accessibilityservice.AccessibilityService
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.floatingbutton.data.bubble.BubblePosition
+import com.feature.floatingbutton.data.bubble.FakeBubbleHintRepository
 import com.feature.floatingbutton.data.bubble.FakeBubblePositionRepository
 import com.feature.floatingbutton.data.repository.FakeFloatingButtonSettingsRepository
 import kotlinx.coroutines.test.runCurrent
@@ -14,12 +15,14 @@ import org.mockito.kotlin.mock
 class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
     private val settings = FakeFloatingButtonSettingsRepository()
     private val positions = FakeBubblePositionRepository()
+    private val hints = FakeBubbleHintRepository()
     private val windows = mutableListOf<RecordingWindow>()
     private val service = mock<AccessibilityService>()
 
     private fun overlay() = FloatingButtonOverlay(
         settings = settings,
         positions = positions,
+        hints = hints,
         windowFactory = { _, onMoved -> RecordingWindow(onMoved).also(windows::add) },
         dispatchers = dispatchersProvider
     )
@@ -83,14 +86,31 @@ class FloatingButtonOverlayTest : BaseCoroutineUnitTest() {
         assertEquals(BubblePosition(x = 880, y = 900), positions.position.value)
     }
 
+    @Test
+    fun theHintIsShownOnlyTheFirstTime() = runTest(mainCoroutineRule.testDispatcher) {
+        val overlay = overlay()
+        overlay.onConnected(service)
+        settings.setEnabled(true)
+        runCurrent()
+        settings.setEnabled(false)
+        runCurrent()
+        settings.setEnabled(true)
+        runCurrent()
+
+        assertEquals(listOf(true, false), windows.single().hintShown)
+        assertEquals(true, hints.isHintShown.value)
+    }
+
     /** Records show and hide calls. It is only meaningful in this test, so it stays private here. */
     private class RecordingWindow(val onMoved: (BubblePosition) -> Unit) : OverlayWindow {
         val calls = mutableListOf<String>()
         var shownAt: BubblePosition? = null
+        val hintShown = mutableListOf<Boolean>()
 
-        override fun show(saved: BubblePosition?) {
+        override fun show(saved: BubblePosition?, showHint: Boolean) {
             calls += "show"
             shownAt = saved
+            hintShown += showHint
         }
 
         override fun hide() {

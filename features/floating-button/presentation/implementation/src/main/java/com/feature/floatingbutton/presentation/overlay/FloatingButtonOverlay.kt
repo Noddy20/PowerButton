@@ -3,6 +3,7 @@ package com.feature.floatingbutton.presentation.overlay
 import android.accessibilityservice.AccessibilityService
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.service.ServiceSessionListener
+import com.feature.floatingbutton.data.bubble.BubbleHintRepository
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 internal class FloatingButtonOverlay(
     private val settings: FloatingButtonSettingsRepository,
     private val positions: BubblePositionRepository,
+    private val hints: BubbleHintRepository,
     private val windowFactory: OverlayWindowFactory,
     private val dispatchers: DispatchersProvider
 ) : ServiceSessionListener {
@@ -34,7 +36,13 @@ internal class FloatingButtonOverlay(
         window = overlay
         scope.launch {
             settings.isEnabled.distinctUntilChanged().collect { enabled ->
-                if (enabled) overlay.show(positions.position.first()) else overlay.hide()
+                if (enabled) {
+                    val showHint = !hints.isHintShown.first()
+                    overlay.show(positions.position.first(), showHint)
+                    if (showHint) hints.setHintShown()
+                } else {
+                    overlay.hide()
+                }
             }
         }
     }

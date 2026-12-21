@@ -44,4 +44,16 @@ class BubblePlacementTest {
         )
         assertEquals(BubblePosition(x = 0, y = 500), placement.restored(BubblePosition(x = 0, y = 500), landscape))
     }
+
+    @Test
+    fun theHintSitsOnTheSideAwayFromTheEdge() {
+        assertEquals(
+            BubblePlacement.HintAnchor(fromRight = true, x = 200, centerY = 1100),
+            placement.hintAnchor(BubblePosition(x = 880, y = 1000), portrait)
+        )
+        assertEquals(
+            BubblePlacement.HintAnchor(fromRight = false, x = 200, centerY = 600),
+            placement.hintAnchor(BubblePosition(x = 0, y = 500), portrait)
+        )
+    }
 }

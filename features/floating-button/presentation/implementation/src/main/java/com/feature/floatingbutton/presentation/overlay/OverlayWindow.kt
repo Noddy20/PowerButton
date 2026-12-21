@@ -5,8 +5,11 @@ import com.feature.floatingbutton.data.bubble.BubblePosition
 
 /** The floating button's window over other apps. */
 internal interface OverlayWindow {
-    /** Shows the bubble at [saved], or at its starting place when it was never moved. */
-    fun show(saved: BubblePosition?)
+    /**
+     * Shows the bubble at [saved], or at its starting place when it was never moved, with the
+     * one-time hint beside it when [showHint].
+     */
+    fun show(saved: BubblePosition?, showHint: Boolean)
 
     fun hide()
 }
