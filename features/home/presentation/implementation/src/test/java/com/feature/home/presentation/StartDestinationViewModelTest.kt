@@ -4,6 +4,7 @@ import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.home.presentation.navigation.HomeRoute
 import com.feature.onboarding.domain.usecase.FakeObserveOnboardingCompletedUseCase
 import com.feature.onboarding.presentation.navigation.OnboardingRoute
+import java.io.IOException
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,6 +34,15 @@ class StartDestinationViewModelTest : BaseCoroutineUnitTest() {
         runCurrent()
 
         completed.isCompleted.value = true
+        runCurrent()
+
+        assertEquals(OnboardingRoute, viewModel.startDestination.value)
+    }
+
+    @Test
+    fun anUnreadableFlagStartsWithOnboarding() = runTest(mainCoroutineRule.testDispatcher) {
+        val completed = FakeObserveOnboardingCompletedUseCase().apply { error = IOException("DataStore read failed") }
+        val viewModel = StartDestinationViewModel(completed)
         runCurrent()
 
         assertEquals(OnboardingRoute, viewModel.startDestination.value)
