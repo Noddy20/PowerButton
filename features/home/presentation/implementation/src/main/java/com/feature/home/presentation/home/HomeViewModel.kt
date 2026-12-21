@@ -27,9 +27,9 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    // Not in createInitialState: BaseViewModel builds the initial state while it is itself being
-    // constructed, before this class's constructor properties are set.
-    override fun createInitialState() = HomeState(title = "")
+    // The title is set in init, not here: BaseViewModel builds the initial state while it is
+    // itself being constructed, before this class's constructor properties are set.
+    override fun createInitialState() = HomeState()
 
     override fun handleEvent(event: HomeEvent) {
         when (event) {
