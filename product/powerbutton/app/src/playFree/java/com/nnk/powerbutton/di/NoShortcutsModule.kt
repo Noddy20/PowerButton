@@ -29,9 +29,13 @@ internal object NoFloatingButton : FloatingButtonSettingsRepository {
 
     override val bubbleSize: Flow<BubbleSize> = flowOf(BubbleSize.MEDIUM)
 
+    override val isStartOnBoot: Flow<Boolean> = flowOf(false)
+
     override suspend fun setEnabled(enabled: Boolean) = Unit
 
     override suspend fun setBubbleHidden(hidden: Boolean) = Unit
 
     override suspend fun setBubbleSize(size: BubbleSize) = Unit
+
+    override suspend fun setStartOnBoot(enabled: Boolean) = Unit
 }

@@ -1,0 +1,8 @@
+<resources>
+    <!-- 4 cells by default; 2 cells at the smallest and 5 at the largest. -->
+    <dimen name="widget_min_width">250dp</dimen>
+    <dimen name="widget_min_resize_width">110dp</dimen>
+    <dimen name="widget_max_resize_width">320dp</dimen>
+    <dimen name="widget_min_height">48dp</dimen>
+    <dimen name="widget_max_resize_height">110dp</dimen>
+</resources>

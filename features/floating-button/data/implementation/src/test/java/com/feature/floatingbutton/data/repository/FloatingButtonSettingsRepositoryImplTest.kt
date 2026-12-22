@@ -1,6 +1,7 @@
 package com.feature.floatingbutton.data.repository
 
 import com.core.storage.preference.FakePreference
+import com.core.storage.preference.PreferencesKey
 import com.feature.floatingbutton.data.bubble.BubbleSize
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -37,6 +38,13 @@ class FloatingButtonSettingsRepositoryImplTest {
     }
 
     @Test
+    fun aSizeThisVersionDoesntKnowReadsAsMedium() = runTest {
+        preference.setValue(PreferencesKey.StringKey("bubble_size"), "HUGE")
+
+        assertEquals(BubbleSize.MEDIUM, repository.bubbleSize.first())
+    }
+
+    @Test
     fun theSizeIsMediumUntilPickedAndStoredByName() = runTest {
         assertEquals(BubbleSize.MEDIUM, repository.bubbleSize.first())
 
@@ -44,5 +52,15 @@ class FloatingButtonSettingsRepositoryImplTest {
 
         assertEquals(BubbleSize.LARGE, repository.bubbleSize.first())
         assertEquals("LARGE", preference.values.value["bubble_size"])
+    }
+
+    @Test
+    fun startOnBootIsOnUntilTurnedOff() = runTest {
+        assertTrue(repository.isStartOnBoot.first())
+
+        repository.setStartOnBoot(false)
+
+        assertFalse(repository.isStartOnBoot.first())
+        assertEquals(false, preference.values.value["start_on_boot"])
     }
 }

@@ -1,6 +1,7 @@
 package com.feature.settings.presentation.settings
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.ads.AdsController
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
@@ -34,9 +36,14 @@ import com.feature.actions.presentation.labelRes
 import com.feature.settings.presentation.R
 
 @Composable
-internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
+internal fun SettingsRoute(
+    adsController: AdsController,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val state by viewModel.viewStateModel.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {
@@ -44,6 +51,7 @@ internal fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsVie
                 SettingsEffect.OpenManufacturerBatterySteps -> context.openUrl(dontKillMyAppUrl(Build.MANUFACTURER))
                 is SettingsEffect.OpenUrl -> context.openUrl(effect.url)
                 is SettingsEffect.OpenStore -> context.openStore(effect.uri)
+                SettingsEffect.ShowPrivacyOptions -> activity?.let(adsController::showPrivacyOptions)
             }
         }
     }
@@ -162,6 +170,23 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
                 icon = PowerButtonIcons.Shield,
                 onClick = { onEvent(SettingsEvent.PrivacyClicked) }
             )
+            if (state.hasAnalyticsSwitch) {
+                SwitchListItem(
+                    title = stringResource(R.string.settings_analytics_title),
+                    summary = stringResource(R.string.settings_analytics_summary),
+                    icon = PowerButtonIcons.Shield,
+                    checked = state.isAnalyticsOn,
+                    onCheckedChange = { onEvent(SettingsEvent.AnalyticsToggled(it)) }
+                )
+            }
+            if (state.isPrivacyOptionsShown) {
+                NavigationListItem(
+                    title = stringResource(R.string.settings_privacy_options_title),
+                    summary = stringResource(R.string.settings_privacy_options_summary),
+                    icon = PowerButtonIcons.Shield,
+                    onClick = { onEvent(SettingsEvent.PrivacyOptionsClicked) }
+                )
+            }
         }
     }
 }
@@ -169,7 +194,9 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
 private val PREVIEW_PRO = SettingsState(
     shownActions = listOf(Action.LOCK, Action.POWER_MENU, Action.VOLUME_UP, Action.SCREENSHOT),
     hasShortcuts = true,
-    isFloatingButtonOn = true
+    isFloatingButtonOn = true,
+    hasAnalyticsSwitch = true,
+    isAnalyticsOn = true
 )
 
 @Preview(name = "Pro", widthDp = 360, heightDp = 800)
@@ -182,7 +209,11 @@ private fun SettingsScreenProPreview() {
 @Composable
 private fun SettingsScreenFreePreview() {
     PowerButtonTheme(darkTheme = false) {
-        SettingsScreen(state = SettingsState(proStoreUri = "market://details?id=pro"), onEvent = {})
+        // A free user in a region where the ad consent can be changed later.
+        SettingsScreen(
+            state = SettingsState(proStoreUri = "market://details?id=pro", isPrivacyOptionsShown = true),
+            onEvent = {}
+        )
     }
 }
 

@@ -27,3 +27,19 @@ class FakeShowHiddenFloatingButtonUseCase : ShowHiddenFloatingButtonUseCase {
         calls++
     }
 }
+
+/** Emits [isEnabled]; on at first. */
+class FakeObserveStartOnBootUseCase(enabled: Boolean = true) : ObserveStartOnBootUseCase {
+    val isEnabled = MutableStateFlow(enabled)
+
+    override fun invoke() = isEnabled
+}
+
+/** Records each value in [saved]. */
+class FakeSetStartOnBootUseCase : SetStartOnBootUseCase {
+    val saved = mutableListOf<Boolean>()
+
+    override suspend fun invoke(enabled: Boolean) {
+        saved += enabled
+    }
+}

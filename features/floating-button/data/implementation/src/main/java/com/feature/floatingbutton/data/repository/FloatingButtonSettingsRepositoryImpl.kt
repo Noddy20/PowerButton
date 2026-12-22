@@ -17,6 +17,8 @@ internal class FloatingButtonSettingsRepositoryImpl(private val preference: Pref
     override val bubbleSize: Flow<BubbleSize> = preference.getValueFlow(SIZE_KEY, BubbleSize.MEDIUM.name)
         .map { name -> BubbleSize.entries.firstOrNull { it.name == name } ?: BubbleSize.MEDIUM }
 
+    override val isStartOnBoot: Flow<Boolean> = preference.getValueFlow(BOOT_KEY, true)
+
     override suspend fun setEnabled(enabled: Boolean) {
         preference.setValue(KEY, enabled)
     }
@@ -29,9 +31,14 @@ internal class FloatingButtonSettingsRepositoryImpl(private val preference: Pref
         preference.setValue(SIZE_KEY, size.name)
     }
 
+    override suspend fun setStartOnBoot(enabled: Boolean) {
+        preference.setValue(BOOT_KEY, enabled)
+    }
+
     private companion object {
         val KEY = PreferencesKey.BooleanKey("floating_enabled")
         val HIDDEN_KEY = PreferencesKey.BooleanKey("bubble_hidden")
         val SIZE_KEY = PreferencesKey.StringKey("bubble_size")
+        val BOOT_KEY = PreferencesKey.BooleanKey("start_on_boot")
     }
 }

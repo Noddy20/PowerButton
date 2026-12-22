@@ -11,6 +11,8 @@ import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCaseImpl
+import com.feature.settings.domain.usecase.ObserveStartOnBootUseCase
+import com.feature.settings.domain.usecase.ObserveStartOnBootUseCaseImpl
 import com.feature.settings.domain.usecase.SetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.SetBubbleSizeUseCaseImpl
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
@@ -19,6 +21,8 @@ import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCaseImpl
+import com.feature.settings.domain.usecase.SetStartOnBootUseCase
+import com.feature.settings.domain.usecase.SetStartOnBootUseCaseImpl
 import com.feature.settings.domain.usecase.ShowHiddenFloatingButtonUseCase
 import com.feature.settings.domain.usecase.ShowHiddenFloatingButtonUseCaseImpl
 import dagger.Module
@@ -68,4 +72,12 @@ internal object SettingsDomainModule {
     @Provides
     fun providesSetBubbleSizeUseCase(repository: FloatingButtonSettingsRepository): SetBubbleSizeUseCase =
         SetBubbleSizeUseCaseImpl(repository)
+
+    @Provides
+    fun providesObserveStartOnBootUseCase(repository: FloatingButtonSettingsRepository): ObserveStartOnBootUseCase =
+        ObserveStartOnBootUseCaseImpl(repository)
+
+    @Provides
+    fun providesSetStartOnBootUseCase(repository: FloatingButtonSettingsRepository): SetStartOnBootUseCase =
+        SetStartOnBootUseCaseImpl(repository)
 }

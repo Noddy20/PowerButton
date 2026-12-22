@@ -1,6 +1,8 @@
 package com.feature.settings.presentation.settings
 
 import androidx.lifecycle.viewModelScope
+import com.core.ads.AdsController
+import com.core.analytics.AnalyticsConsent
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -8,10 +10,12 @@ import com.feature.settings.domain.usecase.ObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.ObserveStartOnBootUseCase
 import com.feature.settings.domain.usecase.SetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
+import com.feature.settings.domain.usecase.SetStartOnBootUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -26,13 +30,23 @@ internal class SettingsViewModel @Inject constructor(
     observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
     private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
     observeBubbleSize: ObserveBubbleSizeUseCase,
-    private val setBubbleSize: SetBubbleSizeUseCase
+    private val setBubbleSize: SetBubbleSizeUseCase,
+    observeStartOnBoot: ObserveStartOnBootUseCase,
+    private val setStartOnBoot: SetStartOnBootUseCase,
+    adsController: AdsController,
+    private val analyticsConsent: AnalyticsConsent
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
         // Not in createInitialState: BaseViewModel builds the initial state while it is itself
         // being constructed, before this class's constructor properties are set.
-        setState { copy(hasShortcuts = edition.hasShortcuts, proStoreUri = edition.proStoreUri) }
+        setState {
+            copy(
+                hasShortcuts = edition.hasShortcuts,
+                proStoreUri = edition.proStoreUri,
+                hasAnalyticsSwitch = analyticsConsent.hasToggle
+            )
+        }
         viewModelScope.launch {
             observeShownActions().collect { actions -> setState { copy(shownActions = actions) } }
         }
@@ -44,6 +58,15 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeBubbleSize().collect { size -> setState { copy(bubbleSize = size) } }
+        }
+        viewModelScope.launch {
+            observeStartOnBoot().collect { on -> setState { copy(isStartOnBootOn = on) } }
+        }
+        viewModelScope.launch {
+            analyticsConsent.isGranted.collect { on -> setState { copy(isAnalyticsOn = on) } }
+        }
+        viewModelScope.launch {
+            adsController.isPrivacyOptionsRequired.collect { shown -> setState { copy(isPrivacyOptionsShown = shown) } }
         }
     }
 
@@ -95,6 +118,10 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
 
+            SettingsEvent.PrivacyOptionsClicked -> dispatchEffect { SettingsEffect.ShowPrivacyOptions }
+
+            is SettingsEvent.AnalyticsToggled -> viewModelScope.launch { analyticsConsent.setGranted(event.isOn) }
+
             is SettingsEvent.FloatingButtonToggled -> viewModelScope.launch { setFloatingButtonEnabled(event.isOn) }
 
             SettingsEvent.BubbleSizeClicked -> setState { copy(isBubbleSizePickerShown = true) }
@@ -106,8 +133,7 @@ internal class SettingsViewModel @Inject constructor(
 
             SettingsEvent.BubbleSizePickerDismissed -> setState { copy(isBubbleSizePickerShown = false) }
 
-            // Not handled yet: starting on boot comes with its own change.
-            is SettingsEvent.StartOnBootToggled -> Unit
+            is SettingsEvent.StartOnBootToggled -> viewModelScope.launch { setStartOnBoot(event.isOn) }
         }
     }
 

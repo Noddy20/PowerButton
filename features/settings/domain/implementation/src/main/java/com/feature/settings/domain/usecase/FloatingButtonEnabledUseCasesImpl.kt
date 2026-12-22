@@ -33,3 +33,15 @@ internal class SetBubbleSizeUseCaseImpl(private val repository: FloatingButtonSe
 
     override suspend fun invoke(size: BubbleSize) = repository.setBubbleSize(size)
 }
+
+internal class ObserveStartOnBootUseCaseImpl(private val repository: FloatingButtonSettingsRepository) :
+    ObserveStartOnBootUseCase {
+
+    override fun invoke(): Flow<Boolean> = repository.isStartOnBoot
+}
+
+internal class SetStartOnBootUseCaseImpl(private val repository: FloatingButtonSettingsRepository) :
+    SetStartOnBootUseCase {
+
+    override suspend fun invoke(enabled: Boolean) = repository.setStartOnBoot(enabled)
+}

@@ -6,6 +6,7 @@ import com.feature.actions.data.service.ServiceSessionListener
 import com.feature.actions.domain.haptics.HapticFeedback
 import com.feature.actions.domain.model.Action
 import com.feature.actions.domain.usecase.RunActionUseCase
+import com.feature.floatingbutton.data.boot.BootCountRepository
 import com.feature.floatingbutton.data.bubble.BubbleHintRepository
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubblePositionRepository
@@ -34,6 +35,8 @@ internal class FloatingButtonOverlay(
     private val runAction: RunActionUseCase,
     private val hapticFeedback: HapticFeedback,
     private val observeShownActions: ObserveShownActionsUseCase,
+    private val bootCounts: BootCountRepository,
+    private val bootCount: BootCount,
     private val windowFactory: OverlayWindowFactory,
     private val dispatchers: DispatchersProvider
 ) : ServiceSessionListener {
@@ -72,18 +75,34 @@ internal class FloatingButtonOverlay(
         scope.launch { observeShownActions().collect { shown = it } }
         scope.launch { settings.bubbleSize.collect(overlay::setBubbleSize) }
         scope.launch {
+            hideIfRestartedWithoutStartOnBoot(service)
             combine(settings.isEnabled, settings.isBubbleHidden) { enabled, hidden -> enabled && !hidden }
                 .distinctUntilChanged()
                 .collect { shown ->
                     if (shown) {
                         val showHint = !hints.isHintShown.first()
-                        overlay.show(positions.position.first(), showHint)
-                        if (showHint) hints.setHintShown()
+                        // Saved only once the user has seen it.
+                        if (overlay.show(positions.position.first(), showHint)) hints.setHintShown()
                     } else {
                         overlay.hide()
                     }
                 }
         }
+    }
+
+    /**
+     * The system reconnects the service after a restart, which would bring the bubble back. With
+     * start on boot off, a boot count that changed since the last connection hides the bubble
+     * until the app is opened, the same as a long-press does.
+     */
+    private suspend fun hideIfRestartedWithoutStartOnBoot(service: AccessibilityService) {
+        val current = bootCount.read(service) ?: return
+        val last = bootCounts.lastBootCount()
+        bootCounts.setLastBootCount(current)
+        if (last == null || last == current) return
+        // With the floating button off there's no bubble to keep away; hiding it now would keep it
+        // away when the user turns the button on later.
+        if (settings.isEnabled.first() && !settings.isStartOnBoot.first()) settings.setBubbleHidden(true)
     }
 
     override fun onDisconnected() {
