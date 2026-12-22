@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The build generates these ad unit IDs; the ads module reads them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/admob_banner_id,@string/admob_interstitial_id" />
