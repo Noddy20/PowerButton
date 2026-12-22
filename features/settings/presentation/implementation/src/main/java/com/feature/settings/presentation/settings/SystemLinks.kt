@@ -9,6 +9,12 @@ import com.core.logger.Logger
 
 private const val DONT_KILL_MY_APP = "https://dontkillmyapp.com/"
 
+/** The public repository, which also holds the Apache-2.0 LICENSE. */
+internal const val SOURCE_CODE_URL = "https://github.com/Noddy20/PowerButton"
+
+/** The privacy policy, published from the repository's docs folder with GitHub Pages. */
+internal const val PRIVACY_POLICY_URL = "https://noddy20.github.io/PowerButton/privacy"
+
 /**
  * dontkillmyapp.com's page for [manufacturer], such as https://dontkillmyapp.com/samsung, or its
  * home page when the manufacturer is unknown.

@@ -8,6 +8,13 @@
     <string name="settings_section_floating">Floating button</string>
     <string name="settings_floating_title">Show floating button</string>
     <string name="settings_floating_summary">Over other apps</string>
+    <string name="settings_section_floating_locked">Floating button (Pro)</string>
+    <string name="settings_floating_locked_summary">Available in PowerButton Pro</string>
+    <string name="settings_get_pro">Get Pro</string>
+    <string name="settings_bubble_size_title">Button size</string>
+    <string name="settings_bubble_size_small">Small</string>
+    <string name="settings_bubble_size_medium">Medium</string>
+    <string name="settings_bubble_size_large">Large</string>
     <string name="settings_start_on_boot_title">Start on boot</string>
     <string name="settings_start_on_boot_summary">Show the button after restart</string>
     <string name="settings_section_feedback">Feedback</string>
@@ -25,4 +32,8 @@
     <string name="settings_source_code_summary">Open source · Apache-2.0</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_summary">How PowerButton handles your data</string>
+    <string name="settings_analytics_title">Share usage &amp; crash data</string>
+    <string name="settings_analytics_summary">Never what\'s on your screen</string>
+    <string name="settings_privacy_options_title">Privacy options</string>
+    <string name="settings_privacy_options_summary">Change your choices for ads</string>
 </resources>
