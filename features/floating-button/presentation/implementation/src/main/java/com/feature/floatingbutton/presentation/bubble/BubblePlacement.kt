@@ -6,14 +6,14 @@ import com.feature.floatingbutton.data.bubble.BubblePosition
 internal data class ScreenSize(val width: Int, val height: Int)
 
 /**
- * Where the bubble window goes. Positions are the window's top-left corner; [bubbleWidth] and
- * [bubbleHeight] are the window's size, so a bubble on the right edge has x = width - bubbleWidth.
+ * Where the bubble window goes. Positions are the window's top-left corner; [width] and
+ * [height] are the bubble window's size, so a bubble on the right edge has x = screen width - width.
  */
-internal class BubblePlacement(private val bubbleWidth: Int, private val bubbleHeight: Int) {
+internal class BubblePlacement(val width: Int, val height: Int) {
 
     /** On the right edge, halfway down: where the bubble starts before it's first moved. */
     fun initial(screen: ScreenSize) =
-        BubblePosition(x = rightEdge(screen), y = clampY((screen.height - bubbleHeight) / 2, screen))
+        BubblePosition(x = rightEdge(screen), y = clampY((screen.height - height) / 2, screen))
 
     /** Follows a drag, kept fully on screen. */
     fun dragged(from: BubblePosition, dx: Float, dy: Float, screen: ScreenSize) = BubblePosition(
@@ -23,7 +23,7 @@ internal class BubblePlacement(private val bubbleWidth: Int, private val bubbleH
 
     /** On release: snaps to the nearer side edge. */
     fun snapped(position: BubblePosition, screen: ScreenSize): BubblePosition {
-        val nearerLeft = position.x + bubbleWidth / 2 < screen.width / 2
+        val nearerLeft = position.x + width / 2 < screen.width / 2
         return BubblePosition(x = if (nearerLeft) 0 else rightEdge(screen), y = clampY(position.y, screen))
     }
 
@@ -41,18 +41,20 @@ internal class BubblePlacement(private val bubbleWidth: Int, private val bubbleH
      * chip's right side; otherwise it's from the left edge to the chip's left side.
      */
     fun hintAnchor(bubble: BubblePosition, screen: ScreenSize): HintAnchor {
-        val centerY = bubble.y + bubbleHeight / 2
-        val onRight = bubble.x + bubbleWidth / 2 >= screen.width / 2
-        return if (onRight) {
+        val centerY = bubble.y + height / 2
+        return if (isOnRight(bubble, screen)) {
             HintAnchor(fromRight = true, x = screen.width - bubble.x, centerY = centerY)
         } else {
-            HintAnchor(fromRight = false, x = bubble.x + bubbleWidth, centerY = centerY)
+            HintAnchor(fromRight = false, x = bubble.x + width, centerY = centerY)
         }
     }
 
+    /** Whether the bubble's centre is on the right half of the screen, the side its panel opens from. */
+    fun isOnRight(bubble: BubblePosition, screen: ScreenSize) = bubble.x + width / 2 >= screen.width / 2
+
     data class HintAnchor(val fromRight: Boolean, val x: Int, val centerY: Int)
 
-    private fun rightEdge(screen: ScreenSize) = (screen.width - bubbleWidth).coerceAtLeast(0)
+    private fun rightEdge(screen: ScreenSize) = (screen.width - width).coerceAtLeast(0)
 
-    private fun clampY(y: Int, screen: ScreenSize) = y.coerceIn(0, (screen.height - bubbleHeight).coerceAtLeast(0))
+    private fun clampY(y: Int, screen: ScreenSize) = y.coerceIn(0, (screen.height - height).coerceAtLeast(0))
 }

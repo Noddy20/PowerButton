@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BubblePlacementTest {
-    private val placement = BubblePlacement(bubbleWidth = 200, bubbleHeight = 200)
+    private val placement = BubblePlacement(width = 200, height = 200)
     private val portrait = ScreenSize(width = 1080, height = 2200)
     private val landscape = ScreenSize(width = 2200, height = 1080)
 
@@ -55,5 +55,30 @@ class BubblePlacementTest {
             BubblePlacement.HintAnchor(fromRight = false, x = 200, centerY = 600),
             placement.hintAnchor(BubblePosition(x = 0, y = 500), portrait)
         )
+    }
+
+    @Test
+    fun aRestoredHeightIsKeptOnTheRotatedScreen() {
+        val savedLow = BubblePosition(x = 880, y = 1900)
+
+        assertEquals(BubblePosition(x = 2000, y = 880), placement.restored(savedLow, landscape))
+    }
+
+    @Test
+    fun aScreenNarrowerOrShorterThanTheBubbleKeepsItAtZero() {
+        val tiny = ScreenSize(width = 150, height = 150)
+
+        assertEquals(BubblePosition(x = 0, y = 0), placement.initial(tiny))
+        assertEquals(BubblePosition(x = 0, y = 0), placement.restored(BubblePosition(x = 880, y = 1000), tiny))
+        assertEquals(BubblePosition(x = 0, y = 0), placement.dragged(BubblePosition(0, 0), 500f, 500f, tiny))
+    }
+
+    @Test
+    fun theSideFollowsTheBubblesCentre() {
+        assertEquals(true, placement.isOnRight(BubblePosition(x = 880, y = 0), portrait))
+        assertEquals(false, placement.isOnRight(BubblePosition(x = 0, y = 0), portrait))
+        // Mid-drag, just past the middle.
+        assertEquals(true, placement.isOnRight(BubblePosition(x = 441, y = 0), portrait))
+        assertEquals(false, placement.isOnRight(BubblePosition(x = 300, y = 0), portrait))
     }
 }
