@@ -38,8 +38,8 @@ internal class GlobalActionControllerImpl(
 
         GlobalAction.TAKE_SCREENSHOT -> AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
 
-        // The dismiss action needs API 31. Before it, Back closes the shade, which is open
-        // whenever this is asked for.
+        // The dismiss action needs API 31. Before it, Back closes the shade; callers ask for this
+        // only while the shade is open, as GlobalAction.DISMISS_NOTIFICATION_SHADE says.
         GlobalAction.DISMISS_NOTIFICATION_SHADE -> if (hasDismissShadeAction) {
             AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
         } else {
