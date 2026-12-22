@@ -22,7 +22,7 @@ internal object CrashReportingModule {
     @Provides
     @Singleton
     fun providesCrashlyticsReporter(@ApplicationContext context: Context) =
-        CrashlyticsReporter { FirebaseApp.getApps(context) }
+        CrashlyticsReporter { CrashlyticsReporter.find(FirebaseApp.getApps(context)) }
 
     @Provides
     fun providesCrashReporter(reporter: CrashlyticsReporter): CrashReporter = reporter

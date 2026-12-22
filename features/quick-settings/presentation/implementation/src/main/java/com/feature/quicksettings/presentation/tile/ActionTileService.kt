@@ -17,9 +17,9 @@ import com.feature.actions.presentation.labelRes
 import com.feature.quicksettings.presentation.R
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -41,13 +41,11 @@ internal abstract class ActionTileService : TileService() {
     @Inject
     lateinit var dispatchers: DispatchersProvider
 
-    protected abstract val action: Action
-
-    // For tests: [action] is protected.
-    internal val tileAction: Action get() = action
+    internal abstract val action: Action
 
     private lateinit var scope: CoroutineScope
     private lateinit var clicks: TileClicks
+    private var listening: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -57,18 +55,29 @@ internal abstract class ActionTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        scope.launch {
-            val isServiceOn = observeServiceEnabled().first()
-            qsTile?.apply {
-                label = getString(action.labelRes)
-                icon = Icon.createWithResource(this@ActionTileService, action.iconRes)
-                state = Tile.STATE_INACTIVE
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        qsTile?.apply {
+            label = getString(action.labelRes)
+            icon = Icon.createWithResource(this@ActionTileService, action.iconRes)
+            state = Tile.STATE_INACTIVE
+            updateTile()
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        // Follows the service while the shade is open, so turning it on clears "Tap to set up".
+        listening?.cancel()
+        listening = scope.launch {
+            observeServiceEnabled().collect { isServiceOn ->
+                qsTile?.apply {
                     subtitle = if (isServiceOn) null else getString(R.string.tile_set_up)
+                    updateTile()
                 }
-                updateTile()
             }
         }
+    }
+
+    override fun onStopListening() {
+        listening?.cancel()
+        listening = null
+        super.onStopListening()
     }
 
     /** Opens PowerButton, where Home leads to turning the service on, and closes the shade. */
