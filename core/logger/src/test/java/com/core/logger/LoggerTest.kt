@@ -30,9 +30,32 @@ class LoggerTest {
     }
 
     @Test
-    fun withoutAListenerErrorsOnlyLog() {
+    fun removingTheListenerStopsReportsAndErrorsStillLog() {
+        Logger.errorListener = Logger.ErrorListener { message, t -> errors += message to t }
+        Logger.e("First")
+        Logger.errorListener = null
+
+        Logger.e("Second")
+
+        assertEquals(listOf<Pair<String?, Throwable?>>("First" to null), errors)
+    }
+
+    @Test
+    fun aListenerThatThrowsDoesntReachTheCaller() {
+        Logger.errorListener = Logger.ErrorListener { _, _ -> error("reporter down") }
+
+        Logger.e("Saving failed")
+    }
+
+    @Test
+    fun anErrorLoggedByTheListenerIsntSentBackToIt() {
+        Logger.errorListener = Logger.ErrorListener { message, t ->
+            errors += message to t
+            Logger.e("Reporting failed")
+        }
+
         Logger.e("Saving failed")
 
-        assertEquals(emptyList<Pair<String?, Throwable?>>(), errors)
+        assertEquals(listOf<Pair<String?, Throwable?>>("Saving failed" to null), errors)
     }
 }
