@@ -6,4 +6,5 @@ plugins {
 
 dependencies {
     api(projects.features.actions.domain.api)
+    api(projects.features.floatingButton.data.api)
 }
