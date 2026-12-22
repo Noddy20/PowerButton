@@ -16,4 +16,5 @@ dependencies {
     debugImplementation(libs.androidx.glance.preview)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.features.settings.domain.api))
+    testImplementation(testFixtures(projects.features.actions.domain.api))
 }

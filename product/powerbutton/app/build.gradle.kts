@@ -42,6 +42,8 @@ android {
         applicationId = "com.nnk.powerbutton"
         versionCode = env("VERSION_CODE")?.toInt() ?: 1
         versionName = env("VERSION_NAME") ?: "1.0"
+        // Overridden per variant below; this default also covers the unit test manifests.
+        manifestPlaceholders["admobAppId"] = testAdmobAppId
     }
 
     // The Play builds get their Firebase and ad IDs as generated string resources.
@@ -154,11 +156,15 @@ listOf("record", "verify", "compare").forEach { action ->
 }
 
 dependencies {
+    testImplementation(testFixtures(projects.core.crashReporting.api))
     implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)
     implementation(projects.core.startup)
     implementation(projects.core.ads.api)
+    implementation(projects.core.analytics.api)
+    implementation(projects.core.crashReporting.api)
+    implementation(projects.core.logger)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)
@@ -171,6 +177,16 @@ dependencies {
     implementation(projects.features.settings.presentation.implementation)
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
+
+    // Firebase Analytics is only in the Play builds; fdroid binds NoAnalytics.
+    "playFreeImplementation"(projects.core.analytics.implementation)
+    "playPaidImplementation"(projects.core.analytics.implementation)
+    // Crashlytics too, following the same consent; fdroid binds NoCrashReporter.
+    "playFreeImplementation"(projects.core.crashReporting.implementation)
+    "playPaidImplementation"(projects.core.crashReporting.implementation)
+
+    // Ads (AdMob and UMP) are only in playFree; playPaid and fdroid bind NoAdsController.
+    "playFreeImplementation"(projects.core.ads.implementation)
 
     // The floating button, tiles and widget are only in playPaid and fdroid; playFree binds
     // stand-ins for their contracts in its own source set.
