@@ -48,14 +48,21 @@ internal class BubbleDragTracker(
         if (isDragging) onDrag(dx, dy)
     }
 
-    fun up() {
-        if (!isDown) return
+    /** The finger lifted. Returns true when it was a tap. */
+    fun up(): Boolean {
+        if (!isDown) return false
         isDown = false
         when {
             isLongPressed -> Unit
+
             isDragging -> onDragEnd()
-            else -> onTap()
+
+            else -> {
+                onTap()
+                return true
+            }
         }
+        return false
     }
 
     /** The system took the touch away: a drag still settles, and nothing counts as a tap. */
