@@ -62,4 +62,18 @@ class BubbleDragTrackerTest {
 
         assertEquals(listOf("drag 50,0", "end"), events)
     }
+
+    @Test
+    fun onlyATapReportsAClick() {
+        tracker.down(100f, 100f)
+        assertEquals(true, tracker.up())
+
+        tracker.down(100f, 100f)
+        tracker.move(160f, 100f)
+        assertEquals(false, tracker.up())
+
+        tracker.down(100f, 100f)
+        tracker.longPress()
+        assertEquals(false, tracker.up())
+    }
 }

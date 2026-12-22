@@ -3,6 +3,8 @@ package com.core.ads
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import com.core.logger.Logger
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -21,6 +23,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 internal class AdMobInterstitial(private val application: Application) {
     private var ad: InterstitialAd? = null
     private var isLoading = false
+    private var retryDelayMillis = FIRST_RETRY_MILLIS
+    private val handler = Handler(Looper.getMainLooper())
     private var resumedActivity: WeakReference<Activity>? = null
     private val adUnitId: String = application.getString(R.string.admob_interstitial_id)
 
@@ -41,12 +45,16 @@ internal class AdMobInterstitial(private val application: Application) {
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(loaded: InterstitialAd) {
                     isLoading = false
+                    retryDelayMillis = FIRST_RETRY_MILLIS
                     ad = loaded
                 }
 
+                // Offline or no fill: try again later, waiting longer each time.
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     isLoading = false
                     Logger.w("Interstitial didn't load: ${error.code} ${error.message}")
+                    handler.postDelayed(::preload, retryDelayMillis)
+                    retryDelayMillis = (retryDelayMillis * 2).coerceAtMost(MAX_RETRY_MILLIS)
                 }
             }
         )
@@ -61,17 +69,31 @@ internal class AdMobInterstitial(private val application: Application) {
             loaded.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
                     preload()
-                    continuation.resume(true)
+                    if (continuation.isActive) continuation.resume(true)
                 }
 
                 override fun onAdFailedToShowFullScreenContent(error: AdError) {
                     Logger.w("Interstitial didn't show: ${error.code} ${error.message}")
                     preload()
-                    continuation.resume(false)
+                    if (continuation.isActive) continuation.resume(false)
                 }
             }
-            loaded.show(activity)
+            // The ad stays up if the caller is cancelled, and still loads the next one when closed.
+            continuation.invokeOnCancellation { Logger.i("Interstitial shown for a cancelled press") }
+            try {
+                loaded.show(activity)
+            } catch (e: IllegalStateException) {
+                // The activity went away between the check and the show.
+                Logger.w("Interstitial didn't show", e)
+                preload()
+                continuation.resume(false)
+            }
         }
+    }
+
+    private companion object {
+        const val FIRST_RETRY_MILLIS = 30_000L
+        const val MAX_RETRY_MILLIS = 10 * 60_000L
     }
 
     private inner class ResumedActivityTracker : Application.ActivityLifecycleCallbacks {

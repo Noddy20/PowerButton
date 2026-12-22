@@ -4,11 +4,14 @@ import android.content.Context
 import android.telephony.TelephonyManager
 import java.util.Locale
 
-/** Where the user is, as far as consent goes: from the SIM, then the network, then the locale. */
+/**
+ * Where the user is, as far as consent goes: from the SIM and the network. The locale says
+ * nothing about where a phone is, so it isn't used.
+ */
 internal class ConsentRegion(private val context: Context) {
     fun needsOptIn(): Boolean {
         val telephony = context.getSystemService(TelephonyManager::class.java)
-        return needsOptIn(listOf(telephony?.simCountryIso, telephony?.networkCountryIso, Locale.getDefault().country))
+        return needsOptIn(sim = telephony?.simCountryIso, network = telephony?.networkCountryIso)
     }
 
     companion object {
@@ -21,10 +24,13 @@ internal class ConsentRegion(private val context: Context) {
             "CH"
         )
 
-        /** The first known country decides; with none known, opt-in is the safe answer. */
-        fun needsOptIn(countries: List<String?>): Boolean {
-            val country = countries.firstOrNull { !it.isNullOrBlank() }?.uppercase(Locale.ROOT) ?: return true
-            return country in OPT_IN_COUNTRIES
+        /**
+         * An opt-in when either country needs one, so a phone roaming in or out of the EEA asks.
+         * With neither known, such as a Wi-Fi tablet, opt-in is the safe answer.
+         */
+        fun needsOptIn(sim: String?, network: String?): Boolean {
+            val known = listOf(sim, network).filterNot { it.isNullOrBlank() }.map { it!!.uppercase(Locale.ROOT) }
+            return known.isEmpty() || known.any { it in OPT_IN_COUNTRIES }
         }
     }
 }
