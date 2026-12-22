@@ -72,6 +72,9 @@ internal sealed interface HomeEvent : Event {
     data class AnalyticsOptInAnswered(val allow: Boolean) : HomeEvent
 }
 
+/** A tile tap confirms the press with a haptic; other events don't. */
+internal val HomeEvent.hasTapHaptic: Boolean get() = this is HomeEvent.ActionClicked
+
 internal sealed interface HomeEffect : Effect {
     data object OpenAccessibilityDisclosure : HomeEffect
 

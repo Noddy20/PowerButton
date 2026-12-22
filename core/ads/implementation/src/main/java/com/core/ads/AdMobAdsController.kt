@@ -33,6 +33,7 @@ internal class AdMobAdsController(
     private val consentInformation: ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val isSdkStarted = AtomicBoolean(false)
+    private val isConsentRequested = AtomicBoolean(false)
     private val privacyOptionsRequired = MutableStateFlow(false)
 
     /** True once the ads SDK has started, which it does only after consent allows ads. */
@@ -40,7 +41,9 @@ internal class AdMobAdsController(
 
     override val isPrivacyOptionsRequired: StateFlow<Boolean> = privacyOptionsRequired.asStateFlow()
 
+    /** Asks once per process: an activity recreated by a rotation doesn't ask again. */
     override fun gatherConsent(activity: Activity) {
+        if (!isConsentRequested.compareAndSet(false, true)) return
         consentInformation.requestConsentInfoUpdate(
             activity,
             ConsentRequestParameters.Builder().build(),
@@ -66,22 +69,21 @@ internal class AdMobAdsController(
         onConsentKnown()
     }
 
-    /**
-     * Where GDPR applies, analytics needs consent to purpose 1 of the consent form (storing or
-     * reading information on the device), which the form saves in the IAB TCF preferences.
-     * Elsewhere, being allowed to request ads is enough.
-     */
+    /** Reads the consent form's IAB TCF answers, which it saves in the default preferences. */
     private fun allowsAnalytics(): Boolean {
-        if (!consentInformation.canRequestAds()) return false
         val tcf = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
-        if (tcf.getInt("IABTCF_gdprApplies", 0) != 1) return true
-        return tcf.getString("IABTCF_PurposeConsents", "").orEmpty().startsWith("1")
+        return consentAllowsAnalytics(
+            canRequestAds = consentInformation.canRequestAds(),
+            gdprApplies = tcf.getInt("IABTCF_gdprApplies", 0) == 1,
+            purposeConsents = tcf.getString("IABTCF_PurposeConsents", null)
+        )
     }
 
     private fun onConsentKnown() {
         privacyOptionsRequired.value =
             consentInformation.privacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.REQUIRED
-        analyticsConsent.onAdConsent(allowsAnalytics())
+        // Off the main thread: the first read loads the preferences file.
+        scope.launch { analyticsConsent.onAdConsent(allowsAnalytics()) }
         if (consentInformation.canRequestAds() && isSdkStarted.compareAndSet(false, true)) {
             // Google asks for the SDK to start off the main thread.
             scope.launch {
@@ -92,4 +94,15 @@ internal class AdMobAdsController(
             }
         }
     }
+}
+
+/**
+ * Where GDPR applies, analytics needs consent to purpose 1 of the consent form (storing or reading
+ * information on the device), the first digit of [purposeConsents]. Elsewhere, being allowed to
+ * request ads is enough.
+ */
+internal fun consentAllowsAnalytics(canRequestAds: Boolean, gdprApplies: Boolean, purposeConsents: String?): Boolean {
+    if (!canRequestAds) return false
+    if (!gdprApplies) return true
+    return purposeConsents.orEmpty().startsWith("1")
 }

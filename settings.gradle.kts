@@ -83,7 +83,7 @@ modules {
         }
 
         parentModule("crash-reporting") {
-            mainModules("api")
+            mainModules("api", "implementation")
         }
 
         parentModule("analytics") {
@@ -99,6 +99,7 @@ modules {
         }
 
         mainModules("test-utils")
+        mainModules("screenshot-testing")
     }
 
     // Feature Modules

@@ -12,6 +12,9 @@ import org.gradle.kotlin.dsl.configure
  * and lib.compose. Every @Preview in the module's namespace
  * becomes a Robolectric screenshot test, so there is no test code to write.
  *
+ * The tests run through core:screenshot-testing's ScreenshotTester, which
+ * allows the tiny edge differences between macOS and Linux rendering.
+ *
  * Reference images: src/test/screenshots (committed).
  *   Record:  ./gradlew recordRoborazziDebug
  *   Verify:  ./gradlew verifyRoborazziDebug
@@ -30,6 +33,9 @@ class AndroidScreenshotConventionPlugin : Plugin<Project> {
                 generateComposePreviewRobolectricTests {
                     enable.set(true)
                     includePrivatePreviews.set(true)
+                    testerQualifiedClassName.set("com.core.screenshottesting.ScreenshotTester")
+                    // The tester delegates to Roborazzi's default one, which reads these scan options.
+                    useScanOptionParametersInTester.set(true)
                     robolectricConfig.set(
                         mapOf(
                             "sdk" to "[${ProjectConfig.SCREENSHOT_TEST_SDK}]",
@@ -50,6 +56,7 @@ class AndroidScreenshotConventionPlugin : Plugin<Project> {
                     .set(listOf(requireNotNull(namespace) { "$path has no namespace" }))
             }
 
+            dependencies.add("testImplementation", project(":core:screenshot-testing"))
             dependencies.add("testImplementation", libs.lib("roborazzi"))
             dependencies.add("testImplementation", libs.lib("roborazzi-compose"))
             dependencies.add("testImplementation", libs.lib("roborazzi-compose-preview-scanner-support"))
