@@ -99,6 +99,7 @@ modules {
         }
 
         mainModules("test-utils")
+        mainModules("screenshot-testing")
     }
 
     // Feature Modules
