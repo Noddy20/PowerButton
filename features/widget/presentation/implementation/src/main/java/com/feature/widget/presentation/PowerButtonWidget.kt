@@ -1,44 +1,40 @@
 package com.feature.widget.presentation
 
 import android.content.Context
-import android.content.Intent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.glance.GlanceId
 import androidx.glance.GlanceTheme
-import androidx.glance.action.Action
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import com.feature.actions.domain.model.Action as PowerAction
+import com.feature.actions.domain.model.Action
 import com.feature.actions.presentation.iconRes
 import com.feature.actions.presentation.labelRes
 import com.feature.widget.presentation.layout.ActionsRowLayout
 import com.feature.widget.presentation.layout.WidgetButton
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.first
 
-/** The home-screen widget: a row of action buttons. */
+/** The home-screen widget: a row of the actions picked in Settings. */
 internal class PowerButtonWidget : GlanceAppWidget() {
     // Exact gives full control at each size without holding a layout per size in the host's memory.
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val buttons = PowerAction.entries.map { action ->
-            WidgetButton(
-                iconRes = action.iconRes,
-                label = context.getString(action.labelRes),
-                onClick = openApp(context)
-            )
-        }
+        val shownActions = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+            .observeShownActions()()
+        val initial = shownActions.first()
         provideContent {
-            GlanceTheme { ActionsRowLayout(buttons) }
+            // Follows Settings while the widget's session is open; WidgetRefresher updates it after.
+            val actions by shownActions.collectAsState(initial)
+            GlanceTheme { ActionsRowLayout(actions.map { it.toButton(context) }) }
         }
     }
 
-    // Until taps run the actions themselves, a tap opens PowerButton.
-    private fun openApp(context: Context): Action {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
-        return actionStartActivity(intent)
-    }
+    private fun Action.toButton(context: Context) =
+        WidgetButton(iconRes = iconRes, label = context.getString(labelRes), onClick = runActionOnClick(this))
 }
 
 /** The receiver the manifest registers for [PowerButtonWidget]. */

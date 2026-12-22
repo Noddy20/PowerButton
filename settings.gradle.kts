@@ -70,6 +70,7 @@ modules {
         mainModules("date-time-utils")
         mainModules("design-system")
         mainModules("edition")
+        mainModules("startup")
 
         parentModule("multi-threading") {
             mainModules("api", "implementation")
@@ -81,11 +82,24 @@ modules {
             parentModule("presentation") { mainModules("api") }
         }
 
+        parentModule("crash-reporting") {
+            mainModules("api", "implementation")
+        }
+
+        parentModule("analytics") {
+            mainModules("api", "implementation")
+        }
+
+        parentModule("ads") {
+            mainModules("api", "implementation")
+        }
+
         parentModule("storage") {
             mainModules("api", "implementation")
         }
 
         mainModules("test-utils")
+        mainModules("screenshot-testing")
     }
 
     // Feature Modules

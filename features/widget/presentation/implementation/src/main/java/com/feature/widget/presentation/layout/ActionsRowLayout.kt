@@ -21,7 +21,7 @@ internal data class WidgetButton(@DrawableRes val iconRes: Int, val label: Strin
  */
 @Composable
 internal fun ActionsRowLayout(buttons: List<WidgetButton>) {
-    val shown = buttons.take(buttonsThatFit(LocalSize.current.width - WIDGET_PADDING * 2))
+    val shown = buttons.take(buttonsShownAt(LocalSize.current.width))
     Scaffold(modifier = GlanceModifier.padding(vertical = WIDGET_PADDING), horizontalPadding = WIDGET_PADDING) {
         SpacedRow(
             items = shown.map { button ->
@@ -39,6 +39,9 @@ internal fun ActionsRowLayout(buttons: List<WidgetButton>) {
         )
     }
 }
+
+/** How many buttons a widget [widgetWidth] wide shows, inside its padding. */
+internal fun buttonsShownAt(widgetWidth: Dp): Int = buttonsThatFit(widgetWidth - WIDGET_PADDING * 2)
 
 /** How many [MIN_BUTTON_SIZE] buttons with [ITEM_SPACING] between them fit in [width]; at least one. */
 internal fun buttonsThatFit(width: Dp): Int =

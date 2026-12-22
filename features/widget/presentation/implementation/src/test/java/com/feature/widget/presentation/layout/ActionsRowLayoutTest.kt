@@ -13,4 +13,11 @@ class ActionsRowLayoutTest {
         // 4 cells, less padding: every action fits.
         assertEquals(6, buttonsThatFit(330.dp))
     }
+
+    @Test
+    fun theSmallestWidgetShowsOneButtonAndAWideOneShowsMore() {
+        // 2 cells: 110 dp less 12 dp padding on each side leaves room for one button.
+        assertEquals(1, buttonsShownAt(110.dp))
+        assertEquals(4, buttonsShownAt(250.dp))
+    }
 }
