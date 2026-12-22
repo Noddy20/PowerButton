@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,12 +54,15 @@ internal fun AdMobBanner(modifier: Modifier = Modifier) {
             adView.resume()
             onPauseOrDispose { adView.pause() }
         }
-        AndroidView(
-            factory = { adView },
-            onRelease = { it.destroy() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(adSize.height.dp)
-        )
+        // A new width makes a new AdView: destroy the old one, and attach the new one in its place.
+        DisposableEffect(adView) { onDispose { adView.destroy() } }
+        key(adView) {
+            AndroidView(
+                factory = { adView },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(adSize.height.dp)
+            )
+        }
     }
 }

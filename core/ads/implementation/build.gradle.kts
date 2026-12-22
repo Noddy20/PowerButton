@@ -10,6 +10,7 @@ dependencies {
     api(projects.core.ads.api)
     implementation(projects.core.multiThreading.api)
     implementation(projects.core.storage.api)
+    implementation(projects.core.analytics.api)
     implementation(projects.core.logger)
     // Proprietary: the app adds this module to playFree only.
     implementation(libs.google.play.services.ads)

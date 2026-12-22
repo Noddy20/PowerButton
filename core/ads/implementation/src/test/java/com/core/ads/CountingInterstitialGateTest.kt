@@ -1,6 +1,8 @@
 package com.core.ads
 
 import com.core.storage.preference.FakePreference
+import com.core.storage.preference.PreferencesKey
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -121,5 +123,43 @@ class CountingInterstitialGateTest {
         restarted.run(Press.ACTION) { events += "action" }
 
         assertEquals(listOf("action", "action", "ad", "action"), events)
+    }
+
+    @Test
+    fun aQuickVolumePressWhenAnAdIsDueDoesntShowIt() = runTest {
+        press()
+        press()
+        press(Press.VOLUME)
+        // The ad came with the first volume press; quick ones after it don't count towards the next.
+        press(Press.VOLUME, afterMillis = 500)
+        press(Press.VOLUME, afterMillis = 500)
+
+        assertEquals(listOf("action", "action", "ad", "action", "action", "action"), events)
+        assertEquals(0, preference.getValueFlow(PreferencesKey.IntKey("ad_press_count"), -1).first())
+    }
+
+    @Test
+    fun aVolumeBurstReachingAnAdShowsItOnlyOnACountedPress() = runTest {
+        press()
+        press(Press.VOLUME)
+        press(Press.VOLUME, afterMillis = 500)
+        press(Press.VOLUME, afterMillis = 500)
+
+        assertEquals(listOf("action", "action", "action", "action"), events)
+    }
+
+    @Test
+    fun anAdThatThrowsKeepsTheCount() = runTest {
+        val throwing = CountingInterstitialGate(
+            preference = preference,
+            isAdReady = { true },
+            showAd = { error("no activity") },
+            now = { time }
+        )
+        repeat(2) { press() }
+
+        runCatching { throwing.run(Press.ACTION) { events += "action" } }
+
+        assertEquals(2, preference.getValueFlow(PreferencesKey.IntKey("ad_press_count"), -1).first())
     }
 }

@@ -170,6 +170,15 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
                 icon = PowerButtonIcons.Shield,
                 onClick = { onEvent(SettingsEvent.PrivacyClicked) }
             )
+            if (state.hasAnalyticsSwitch) {
+                SwitchListItem(
+                    title = stringResource(R.string.settings_analytics_title),
+                    summary = stringResource(R.string.settings_analytics_summary),
+                    icon = PowerButtonIcons.Shield,
+                    checked = state.isAnalyticsOn,
+                    onCheckedChange = { onEvent(SettingsEvent.AnalyticsToggled(it)) }
+                )
+            }
             if (state.isPrivacyOptionsShown) {
                 NavigationListItem(
                     title = stringResource(R.string.settings_privacy_options_title),
@@ -185,7 +194,9 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
 private val PREVIEW_PRO = SettingsState(
     shownActions = listOf(Action.LOCK, Action.POWER_MENU, Action.VOLUME_UP, Action.SCREENSHOT),
     hasShortcuts = true,
-    isFloatingButtonOn = true
+    isFloatingButtonOn = true,
+    hasAnalyticsSwitch = true,
+    isAnalyticsOn = true
 )
 
 @Preview(name = "Pro", widthDp = 360, heightDp = 800)
