@@ -1,12 +1,21 @@
 package com.feature.settings.presentation.settings
 
+import com.core.ads.FakeAdsController
+import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.floatingbutton.data.bubble.BubbleSize
+import com.feature.settings.domain.usecase.FakeObserveBubbleSizeUseCase
+import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeObserveStartOnBootUseCase
+import com.feature.settings.domain.usecase.FakeSetBubbleSizeUseCase
+import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeSetStartOnBootUseCase
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -22,13 +31,31 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val hapticsEnabled = FakeObserveHapticsEnabledUseCase()
     private val setHapticsEnabled = FakeSetHapticsEnabledUseCase()
     private val setShownActions = FakeSetShownActionsUseCase()
+    private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
+    private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
+    private val bubbleSize = FakeObserveBubbleSizeUseCase()
+    private val setBubbleSize = FakeSetBubbleSizeUseCase()
+    private val startOnBoot = FakeObserveStartOnBootUseCase()
+    private val setStartOnBoot = FakeSetStartOnBootUseCase()
+    private val adsController = FakeAdsController()
+    private val analyticsConsent = FakeAnalyticsConsent()
 
-    private fun viewModel(hasShortcuts: Boolean = true) = SettingsViewModel(
-        edition = edition(hasShortcuts),
+    private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
+
+    private fun viewModel(edition: AppEdition) = SettingsViewModel(
+        edition = edition,
         observeShownActions = shownActions,
         observeHapticsEnabled = hapticsEnabled,
         setHapticsEnabled = setHapticsEnabled,
-        setShownActions = setShownActions
+        setShownActions = setShownActions,
+        observeFloatingButtonEnabled = floatingEnabled,
+        setFloatingButtonEnabled = setFloatingEnabled,
+        observeBubbleSize = bubbleSize,
+        setBubbleSize = setBubbleSize,
+        observeStartOnBoot = startOnBoot,
+        setStartOnBoot = setStartOnBoot,
+        adsController = adsController,
+        analyticsConsent = analyticsConsent
     )
 
     @Test
@@ -47,6 +74,67 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     fun theFloatingButtonSectionFollowsTheEdition() = runTest(mainCoroutineRule.testDispatcher) {
         assertTrue(viewModel(hasShortcuts = true).currentState.hasShortcuts)
         assertFalse(viewModel(hasShortcuts = false).currentState.hasShortcuts)
+    }
+
+    @Test
+    fun theFloatingButtonSwitchSavesAndFollowsTheSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertFalse(viewModel.currentState.isFloatingButtonOn)
+
+        viewModel.dispatchEvent(SettingsEvent.FloatingButtonToggled(true))
+        runCurrent()
+        floatingEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(listOf(true), setFloatingEnabled.saved)
+        assertTrue(viewModel.currentState.isFloatingButtonOn)
+    }
+
+    @Test
+    fun pickingABubbleSizeSavesItAndClosesThePicker() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertEquals(BubbleSize.MEDIUM, viewModel.currentState.bubbleSize)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isBubbleSizePickerShown)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePicked(BubbleSize.LARGE))
+        runCurrent()
+        bubbleSize.size.value = BubbleSize.LARGE
+        runCurrent()
+
+        assertEquals(listOf(BubbleSize.LARGE), setBubbleSize.saved)
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(BubbleSize.LARGE, viewModel.currentState.bubbleSize)
+    }
+
+    @Test
+    fun dismissingTheSizePickerSavesNothing() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePickerDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(emptyList<BubbleSize>(), setBubbleSize.saved)
+    }
+
+    @Test
+    fun theStartOnBootSwitchSavesAndFollowsTheSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.currentState.isStartOnBootOn)
+
+        viewModel.dispatchEvent(SettingsEvent.StartOnBootToggled(false))
+        runCurrent()
+        startOnBoot.isEnabled.value = false
+        runCurrent()
+
+        assertEquals(listOf(false), setStartOnBoot.saved)
+        assertFalse(viewModel.currentState.isStartOnBootOn)
     }
 
     @Test
@@ -138,6 +226,43 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     }
 
     @Test
+    fun privacyOptionsShowWhenTheRegionNeedsThemAndOpenTheConsentForm() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertFalse(viewModel.currentState.isPrivacyOptionsShown)
+
+        adsController.isPrivacyOptionsRequired.value = true
+        runCurrent()
+        assertTrue(viewModel.currentState.isPrivacyOptionsShown)
+
+        viewModel.dispatchEvent(SettingsEvent.PrivacyOptionsClicked)
+        runCurrent()
+        assertEquals(listOf<SettingsEffect>(SettingsEffect.ShowPrivacyOptions), effects)
+    }
+
+    @Test
+    fun theAnalyticsSwitchFollowsAndSavesTheConsent() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.currentState.hasAnalyticsSwitch)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = true))
+        runCurrent()
+
+        assertTrue(analyticsConsent.isGranted.value)
+        assertTrue(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = false))
+        runCurrent()
+
+        assertFalse(analyticsConsent.isGranted.value)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
+    }
+
+    @Test
     fun theAboutRowsOpenTheRepositoryAndThePrivacyPolicy() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel = viewModel()
         val effects = mutableListOf<SettingsEffect>()
@@ -157,10 +282,28 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         )
     }
 
+    @Test
+    fun getProOpensTheProListingInTheFreeBuild() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel(hasShortcuts = false)
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertEquals(PRO_URI, viewModel.currentState.proStoreUri)
+
+        viewModel.dispatchEvent(SettingsEvent.GetProClicked)
+        runCurrent()
+
+        assertEquals(listOf(SettingsEffect.OpenStore(PRO_URI)), effects)
+    }
+
     private fun edition(hasShortcuts: Boolean) = AppEdition(
         editionName = "PowerButton",
         showsAds = !hasShortcuts,
         hasShortcuts = hasShortcuts,
-        proStoreUri = null
+        proStoreUri = if (hasShortcuts) null else PRO_URI
     )
+
+    private companion object {
+        const val PRO_URI = "market://details?id=com.nnk.powerbutton.pro"
+    }
 }

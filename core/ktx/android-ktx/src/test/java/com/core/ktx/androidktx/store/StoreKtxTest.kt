@@ -1,10 +1,10 @@
-package com.feature.home.presentation.home
+package com.core.ktx.androidktx.store
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class StoreLinkTest {
+class StoreKtxTest {
     @Test
     fun aMarketLinkFallsBackToThePlayWebPage() {
         assertEquals(
