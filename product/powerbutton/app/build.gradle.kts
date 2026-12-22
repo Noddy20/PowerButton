@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.convention.android.application)
     alias(libs.plugins.lib.hilt)
@@ -16,6 +18,22 @@ fun requireEnv(name: String): String = env(name) ?: error("$name must be set whe
 
 val releaseKeystorePath = env("RELEASE_KEYSTORE_PATH")
 
+// Firebase and AdMob values for the Play builds. They aren't secret (they ship in the APK), but
+// they stay out of this public repo so forks and local builds can't use our Firebase project or
+// ad units. CI passes them as environment variables; locally they come from the git-ignored
+// play.properties (see play.properties.example). Missing values leave Firebase uninitialised.
+val playProperties = Properties().apply {
+    val file = rootProject.file("play.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun playConfig(name: String): String? = env(name) ?: playProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+
+// Google's published test IDs. Debug builds always use them, whatever is configured (AdMob policy).
+val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testBannerId = "ca-app-pub-3940256099942544/9214589741"
+val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
+
 android {
     // compileSdk, minSdk, targetSdk and compileOptions come from convention.android.application
     namespace = "com.nnk.powerbutton"
@@ -24,6 +42,13 @@ android {
         applicationId = "com.nnk.powerbutton"
         versionCode = env("VERSION_CODE")?.toInt() ?: 1
         versionName = env("VERSION_NAME") ?: "1.0"
+        // Overridden per variant below; this default also covers the unit test manifests.
+        manifestPlaceholders["admobAppId"] = testAdmobAppId
+    }
+
+    // The Play builds get their Firebase and ad IDs as generated string resources.
+    buildFeatures {
+        resValues = true
     }
 
     signingConfigs {
@@ -55,6 +80,16 @@ android {
         }
     }
 
+    // Shared source sets: src/play for both Play builds, src/noAds for the builds without ads.
+    sourceSets {
+        named("playFree") { res.directories.add("src/play/res") }
+        named("playPaid") {
+            res.directories.add("src/play/res")
+            kotlin.directories.add("src/noAds/java")
+        }
+        named("fdroid") { kotlin.directories.add("src/noAds/java") }
+    }
+
     buildTypes {
         release {
             if (releaseKeystorePath != null) {
@@ -63,6 +98,49 @@ android {
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val flavor = variant.flavorName ?: return@onVariants
+        if (flavor == "fdroid") return@onVariants
+        fun putString(name: String, value: String) {
+            variant.resValues.put(
+                variant.makeResValueKey("string", name),
+                com.android.build.api.variant.ResValue(value, null)
+            )
+        }
+
+        val firebaseAppId = playConfig(if (flavor == "playFree") "FIREBASE_APP_ID_FREE" else "FIREBASE_APP_ID_PAID")
+        putString("google_app_id", firebaseAppId.orEmpty())
+        putString("gcm_defaultSenderId", playConfig("FIREBASE_SENDER_ID").orEmpty())
+        putString("google_api_key", playConfig("FIREBASE_API_KEY").orEmpty())
+        putString("project_id", playConfig("FIREBASE_PROJECT_ID").orEmpty())
+
+        if (flavor != "playFree") return@onVariants
+        val isDebug = variant.buildType == "debug"
+        val admobAppId = if (isDebug) testAdmobAppId else playConfig("ADMOB_APP_ID")
+        val bannerId = if (isDebug) testBannerId else playConfig("ADMOB_BANNER_ID")
+        val interstitialId = if (isDebug) testInterstitialId else playConfig("ADMOB_INTERSTITIAL_ID")
+        variant.manifestPlaceholders.put("admobAppId", admobAppId ?: testAdmobAppId)
+        putString("admob_banner_id", bannerId.orEmpty())
+        putString("admob_interstitial_id", interstitialId.orEmpty())
+
+        // A release must never ship without our ad IDs. Compiling and testing still work, so CI
+        // and forks can build every variant; only packaging stops.
+        if (admobAppId == null || bannerId == null || interstitialId == null) {
+            val variantName = variant.name.replaceFirstChar(Char::uppercase)
+            val packagingTasks = setOf("package$variantName", "package${variantName}Bundle")
+            tasks.matching { it.name in packagingTasks }.configureEach {
+                doFirst {
+                    throw GradleException(
+                        "$variantName needs ADMOB_APP_ID, ADMOB_BANNER_ID and ADMOB_INTERSTITIAL_ID " +
+                            "(environment variables or play.properties)."
+                    )
+                }
             }
         }
     }
@@ -78,10 +156,15 @@ listOf("record", "verify", "compare").forEach { action ->
 }
 
 dependencies {
+    testImplementation(testFixtures(projects.core.crashReporting.api))
     implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)
     implementation(projects.core.startup)
+    implementation(projects.core.ads.api)
+    implementation(projects.core.analytics.api)
+    implementation(projects.core.crashReporting.api)
+    implementation(projects.core.logger)
 
     implementation(projects.core.multiThreading.implementation)
     implementation(projects.core.storage.implementation)
@@ -94,6 +177,16 @@ dependencies {
     implementation(projects.features.settings.presentation.implementation)
     implementation(projects.features.home.presentation.implementation)
     implementation(projects.features.onboarding.presentation.implementation)
+
+    // Firebase Analytics is only in the Play builds; fdroid binds NoAnalytics.
+    "playFreeImplementation"(projects.core.analytics.implementation)
+    "playPaidImplementation"(projects.core.analytics.implementation)
+    // Crashlytics too, following the same consent; fdroid binds NoCrashReporter.
+    "playFreeImplementation"(projects.core.crashReporting.implementation)
+    "playPaidImplementation"(projects.core.crashReporting.implementation)
+
+    // Ads (AdMob and UMP) are only in playFree; playPaid and fdroid bind NoAdsController.
+    "playFreeImplementation"(projects.core.ads.implementation)
 
     // The floating button, tiles and widget are only in playPaid and fdroid; playFree binds
     // stand-ins for their contracts in its own source set.

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reports are sent over the network. Only the Play builds include this module. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Off until the user's consent allows it; CrashlyticsConsent turns it on. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <!--
+            No Crashlytics Gradle plugin, so there's no build ID; the release workflow uploads
+            the mapping files with the Firebase CLI instead.
+        -->
+        <meta-data
+            android:name="com.crashlytics.RequireBuildId"
+            android:value="false" />
+    </application>
+</manifest>

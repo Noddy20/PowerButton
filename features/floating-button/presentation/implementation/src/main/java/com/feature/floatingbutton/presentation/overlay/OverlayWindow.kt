@@ -9,9 +9,9 @@ import com.feature.floatingbutton.data.bubble.BubbleSize
 internal interface OverlayWindow {
     /**
      * Shows the bubble at [saved], or at its starting place when it was never moved, with the
-     * one-time hint beside it when [showHint].
+     * one-time hint beside it when [showHint]. Returns true when the hint was actually shown.
      */
-    fun show(saved: BubblePosition?, showHint: Boolean)
+    fun show(saved: BubblePosition?, showHint: Boolean): Boolean
 
     fun hide()
 
