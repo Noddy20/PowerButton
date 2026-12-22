@@ -2,6 +2,7 @@ package com.feature.floatingbutton.presentation.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentCallbacks
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -10,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +42,7 @@ internal class ComposeOverlayWindow(
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val params = layoutParams()
-    private var view: ComposeView? = null
+    private var view: TouchInterceptingLayout? = null
     private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var position = BubblePosition(0, 0)
     private val touchCount = mutableIntStateOf(0)
@@ -68,12 +70,15 @@ internal class ComposeOverlayWindow(
         if (view != null) return false
         val owner = OverlayLifecycleOwner().also { lifecycleOwner = it }
         val composeView = ComposeView(service).apply {
-            setViewTreeLifecycleOwner(owner)
-            setViewTreeSavedStateRegistryOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 PowerButtonTheme { IdleFadingBubble(touchCount = touchCount.intValue, size = bubbleSize.value.dp.dp) }
             }
+        }
+        val bubbleView = TouchInterceptingLayout(service).apply {
+            setViewTreeLifecycleOwner(owner)
+            setViewTreeSavedStateRegistryOwner(owner)
+            addView(composeView)
             // A new size changes the window's size: keep it on its edge and on screen.
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val resized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
@@ -87,7 +92,7 @@ internal class ComposeOverlayWindow(
         params.x = start.x
         params.y = start.y
         try {
-            windowManager.addView(composeView, params)
+            windowManager.addView(bubbleView, params)
         } catch (e: WindowManager.BadTokenException) {
             // The service is going away; it reconnects, and shows the bubble again, later.
             Logger.w("Floating button not shown", e)
@@ -95,11 +100,11 @@ internal class ComposeOverlayWindow(
             lifecycleOwner = null
             return false
         }
-        view = composeView
+        view = bubbleView
         service.registerComponentCallbacks(configurationCallbacks)
         if (!showHint) return false
         hint = HintWindow(service, windowManager).also { it.show(position, placement(), screen()) }
-        composeView.postDelayed(dismissHintLater, HINT_MILLIS)
+        bubbleView.postDelayed(dismissHintLater, HINT_MILLIS)
         return true
     }
 
@@ -253,4 +258,13 @@ internal class ComposeOverlayWindow(
         /** How long the one-time hint stays, unless the bubble is touched first. */
         const val HINT_MILLIS = 4_000L
     }
+}
+
+/**
+ * Holds the bubble's ComposeView and takes every touch before it. The bubble's Surface consumes
+ * touches so they don't pass through it, and a view whose child consumes a touch never sees it in
+ * its own touch listener; the drag, tap and long-press handling lives in this layout's listener.
+ */
+private class TouchInterceptingLayout(context: Context) : FrameLayout(context) {
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean = true
 }
