@@ -19,6 +19,9 @@ name: Release
 #     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID   required: a playFree release stops without them
 #     FIREBASE_APP_ID_FREE, FIREBASE_APP_ID_PAID, FIREBASE_SENDER_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID
 #                                 optional: without them the apps ship with analytics and crash reporting off
+#   Secret (optional, for readable Crashlytics stack traces):
+#     FIREBASE_SERVICE_ACCOUNT_JSON   JSON key of a service account with the Firebase Crashlytics Admin role;
+#                                 without it the release still runs, but crash stack traces stay obfuscated
 #   Variables (optional):
 #     PLAY_PUBLISH_ENABLED        "true" turns on the Google Play job; anything else skips it
 #     PLAY_TRACK                  internal (default), alpha, beta or production
@@ -98,6 +101,33 @@ jobs:
           echo "VERSION_CODE=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "versionName=$version_name versionCode=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))"
 
+      # Crashlytics runs without its Gradle plugin, so the Firebase CLI gives each app a mapping
+      # file ID before the build packages it, and uploads the mapping files after.
+      - name: Check Crashlytics upload secret
+        id: crashlytics
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -n "$FIREBASE_APP_ID_FREE" ] && [ -n "$FIREBASE_APP_ID_PAID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_JSON or a FIREBASE_APP_ID_ secret is missing: mapping files won't be uploaded and Crashlytics stack traces stay obfuscated."
+          fi
+
+      - name: Install the Firebase CLI
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: npm install --global firebase-tools@16
+
+      - name: Generate Crashlytics mapping file IDs
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: |
+          for variant in playFree playPaid; do
+            firebase crashlytics:mappingfile:generateid \
+              --resource-file="product/powerbutton/app/src/$variant/res/values/com_google_firebase_crashlytics_mappingfileid.xml"
+          done
+
       - name: Build AABs and APKs
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -133,6 +163,33 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload Crashlytics mapping files
+        # After the artifact is kept: a Firebase outage or a bad key must not stop the release.
+        # The step still shows as failed, with a warning, so a missing upload is noticed.
+        if: steps.crashlytics.outputs.enabled == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          app_dir=product/powerbutton/app
+          failed=0
+          upload() {
+            firebase crashlytics:mappingfile:upload --app="$2" \
+              --resource-file="$app_dir/src/$1/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
+              "$app_dir/build/outputs/mapping/$1Release/mapping.txt" || {
+              echo "::warning::The $1 mapping file didn't reach Crashlytics; upload dist/$1/mapping.txt from the release artifact by hand."
+              failed=1
+            }
+          }
+          upload playFree "$FIREBASE_APP_ID_FREE"
+          upload playPaid "$FIREBASE_APP_ID_PAID"
+          exit "$failed"
 
       - name: Remove keystore
         if: always()

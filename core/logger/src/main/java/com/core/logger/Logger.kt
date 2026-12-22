@@ -32,14 +32,31 @@ object Logger {
 
     @JvmStatic
     fun e(message: String, t: Throwable? = null): Int = getLogSourceInfo().let { (tag, source) ->
-        errorListener?.onError(message, t)
-        Log.e(tag, "$source : $message :", t)
+        Log.e(tag, "$source : $message :", t).also { notifyError(message, t) }
     }
 
     @JvmStatic
     fun e(t: Throwable? = null): Int = getLogSourceInfo().let { (tag, source) ->
-        errorListener?.onError(null, t)
-        Log.e(tag, "$source : ", t)
+        Log.e(tag, "$source : ", t).also { notifyError(null, t) }
+    }
+
+    private val isNotifying = ThreadLocal<Boolean>()
+
+    /**
+     * After the error is in Logcat: a listener that throws can't hide it or reach the caller, and
+     * an error the listener itself logs isn't sent back to it.
+     */
+    private fun notifyError(message: String?, t: Throwable?) {
+        val listener = errorListener ?: return
+        if (isNotifying.get() == true) return
+        isNotifying.set(true)
+        try {
+            listener.onError(message, t)
+        } catch (failure: RuntimeException) {
+            Log.w("Logger", "The error listener failed", failure)
+        } finally {
+            isNotifying.set(false)
+        }
     }
 
     @JvmStatic

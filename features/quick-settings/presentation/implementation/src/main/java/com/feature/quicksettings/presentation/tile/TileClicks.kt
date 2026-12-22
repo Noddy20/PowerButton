@@ -27,8 +27,9 @@ internal class TileClicks(
                 openSetup()
                 return@launch
             }
-            dismissShade()
-            delay(if (action == Action.SCREENSHOT) SCREENSHOT_SHADE_MILLIS else SHADE_MILLIS)
+            // Only a shade that's closing is worth waiting for; if it didn't close, the action runs
+            // now and reports its own error.
+            if (dismissShade()) delay(if (action == Action.SCREENSHOT) SCREENSHOT_SHADE_MILLIS else SHADE_MILLIS)
             runAction(action)
         }
     }

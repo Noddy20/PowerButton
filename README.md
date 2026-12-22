@@ -67,6 +67,7 @@ One `distribution` dimension, set in the app's `build.gradle.kts`:
 | `record-screenshots.yml` | manually, on a branch | Re-records the screenshot reference images on the CI runner. On `main` it opens a pull request; on any other branch it commits to that branch. Needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** for the pull request. Its commits don't trigger CI, so push again or reopen the pull request to run the checks. |
 | `instrumented-tests.yml` | manually, from the Actions tab | Runs `connectedDebugAndroidTest` (the app in playFree) on an emulator; you pick the API level. Takes 10–15 minutes. |
 | `codeql.yml` | pushes and pull requests to `main`, weekly, manually | CodeQL security scan of the Kotlin and Java code; results appear under **Security → Code scanning**. In a private repository it needs GitHub Advanced Security, so it only runs there when the `CODEQL_ENABLED` variable is `true`. |
+| `reproducible-fdroid.yml` | pushes to `main`, version tags `v*`, manually | Builds the unsigned fdroid release twice, from two copies of the source and without caches (`.github/scripts/check_reproducible_fdroid.sh`), and fails if the APKs differ. F-Droid publishes reproducible builds only when its rebuild matches ours byte for byte. Run the script locally the same way. |
 | `release.yml` | version tags `v*`, manually | Signed release build, GitHub release and optional Google Play upload; see below. |
 | `claude-review.yml` | pull requests opened or marked ready; `@claude` comments | Claude reviews the pull request with inline comments, and answers `@claude` requests. Uses your Claude subscription; skips until it's set up, see below. |
 
@@ -164,6 +165,24 @@ always use Google's test ad IDs. Only packaging a playFree release stops,
 because it must not ship without the real ad IDs. The fdroid build reads none
 of these values. There is no `google-services.json` and no Google Gradle
 plugin: Firebase is configured from string resources the build generates.
+
+### 4. Crashlytics mapping files (optional)
+
+Release builds are shrunk with R8, so crash stack traces need the R8 mapping
+file to be readable. There's no Crashlytics Gradle plugin; the release
+workflow uses the Firebase CLI instead. Before the build it gives each Play app
+a mapping file ID, and after it uploads both mapping files.
+
+1. In Google Cloud, create a service account in the Firebase project with the
+   **Firebase Crashlytics Admin** role, and create a JSON key.
+2. Add the key as the `FIREBASE_SERVICE_ACCOUNT_JSON` secret in the `release`
+   environment, next to `FIREBASE_APP_ID_FREE` and `FIREBASE_APP_ID_PAID`.
+
+Without it the release still runs, and the mapping files are kept in the
+workflow's artifact, but Crashlytics shows obfuscated stack traces.
+If the upload itself fails (a Firebase outage, an expired key or a missing
+role), the release still finishes: the step is marked failed with a warning,
+and the mapping files can be uploaded by hand from the artifact.
 
 ## Claude code review
 

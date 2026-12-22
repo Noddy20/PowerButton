@@ -29,6 +29,7 @@ import org.junit.Test
 class HomeViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val runAction = FakeRunActionUseCase()
+    private var runActionBuilt = 0
     private val shownActions = FakeObserveShownActionsUseCase()
     private val haptics = FakeHapticFeedback()
     private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
@@ -53,7 +54,10 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
         setFloatingButtonEnabled = setFloatingEnabled,
         showHiddenFloatingButton = showHidden,
         hapticFeedback = haptics,
-        runAction = { runAction },
+        runAction = {
+            runActionBuilt++
+            runAction
+        },
         interstitialGate = interstitialGate,
         analyticsConsent = analyticsConsent,
         analytics = analytics
@@ -61,7 +65,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
     private fun TestScope.viewModelWithEffects(): Pair<HomeViewModel, List<HomeEffect>> {
         val viewModel =
-            newViewModel(edition)
+            newViewModel()
         val effects = mutableListOf<HomeEffect>()
         backgroundScope.launch { viewModel.effect.toList(effects) }
         // backgroundScope work only runs on runCurrent(), not advanceUntilIdle().
@@ -72,7 +76,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun showsEveryActionInOrder() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            newViewModel(edition)
+            newViewModel()
         runCurrent()
 
         assertEquals(Action.entries, viewModel.currentState.actions)
@@ -81,7 +85,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun followsTheServiceState() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            newViewModel(edition)
+            newViewModel()
         runCurrent()
         assertFalse(viewModel.currentState.isServiceEnabled)
 
@@ -106,6 +110,38 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
 
         assertTrue(analyticsConsent.isGranted.value)
         assertFalse(viewModel.currentState.isAnalyticsOptInShown)
+    }
+
+    @Test
+    fun theOptInCardHidesWhenDeclined() = runTest(mainCoroutineRule.testDispatcher) {
+        analyticsConsent.isOptInPending.value = true
+        val (viewModel, _) = viewModelWithEffects()
+        runCurrent()
+
+        viewModel.dispatchEvent(HomeEvent.AnalyticsOptInAnswered(allow = false))
+        runCurrent()
+
+        assertFalse(analyticsConsent.isGranted.value)
+        assertFalse(viewModel.currentState.isAnalyticsOptInShown)
+    }
+
+    @Test
+    fun theActionRunnerIsBuiltOnlyWhenATileIsTapped() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+        runCurrent()
+        assertEquals(0, runActionBuilt)
+
+        viewModel.dispatchEvent(HomeEvent.ActionClicked(Action.LOCK))
+        runCurrent()
+
+        assertEquals(1, runActionBuilt)
+    }
+
+    @Test
+    fun onlyATileTapHasATapHaptic() {
+        assertTrue(HomeEvent.ActionClicked(Action.LOCK).hasTapHaptic)
+        assertFalse(HomeEvent.SettingsClicked.hasTapHaptic)
+        assertFalse(HomeEvent.AddTilesClicked.hasTapHaptic)
     }
 
     @Test
@@ -181,7 +217,7 @@ class HomeViewModelTest : BaseCoroutineUnitTest() {
     @Test
     fun theTitleIsTheEditionName() = runTest(mainCoroutineRule.testDispatcher) {
         val viewModel =
-            newViewModel(edition)
+            newViewModel()
 
         assertEquals("PowerButton Pro", viewModel.currentState.title)
         assertTrue(viewModel.currentState.hasShortcuts)
