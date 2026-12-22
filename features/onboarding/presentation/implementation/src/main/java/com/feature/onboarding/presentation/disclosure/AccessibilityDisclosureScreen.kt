@@ -69,7 +69,7 @@ private val neverItems = listOf(
     R.string.onboarding_disclosure_never_act_alone
 )
 
-/** Onboarding 02 with its ViewModel. [onFinish] runs once onboarding is complete. */
+/** The Accessibility disclosure with its ViewModel. [onFinish] runs once onboarding is complete. */
 @Composable
 internal fun AccessibilityDisclosureRoute(
     onFinish: () -> Unit,

@@ -1,8 +1,6 @@
 package com.feature.home.presentation.home
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -16,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -26,21 +26,28 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.ads.AdsController
+import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
 import com.core.designsystem.compose.component.ActionTile
-import com.core.logger.Logger
+import com.core.ktx.androidktx.store.openStore
 import com.feature.actions.domain.model.Action
+import com.feature.actions.presentation.iconRes
+import com.feature.actions.presentation.labelRes
 import com.feature.home.presentation.R
 
 private const val GRID_COLUMNS = 2
@@ -50,6 +57,8 @@ private const val PREVIEW_TITLE = "PowerButton"
 @Composable
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
+    onOpenSettings: () -> Unit,
+    adsController: AdsController,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -58,12 +67,30 @@ internal fun HomeRoute(
     val resources = LocalResources.current
     val context = LocalContext.current
     val currentOnOpenAccessibilityDisclosure by rememberUpdatedState(onOpenAccessibilityDisclosure)
+    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 HomeEffect.OpenAccessibilityDisclosure -> currentOnOpenAccessibilityDisclosure()
 
+                HomeEffect.OpenSettings -> currentOnOpenSettings()
+
                 is HomeEffect.OpenStore -> context.openStore(effect.uri)
+
+                HomeEffect.RequestAddTile -> context.requestAddLockTile { outcome ->
+                    viewModel.dispatchEvent(HomeEvent.TileRequestEnded(outcome))
+                }
+
+                HomeEffect.RequestPinWidget -> if (!context.requestPinWidget()) {
+                    viewModel.dispatchEvent(HomeEvent.WidgetPinUnsupported)
+                }
+
+                HomeEffect.ShowTileAdded -> snackbarHostState.showSnackbar(
+                    resources.getString(R.string.home_tiles_added)
+                )
+
+                HomeEffect.ShowTileAlreadyAdded ->
+                    snackbarHostState.showSnackbar(resources.getString(R.string.home_tiles_already_added))
 
                 is HomeEffect.ShowActionFailed -> snackbarHostState.showSnackbar(
                     resources.getString(R.string.home_action_failed, resources.getString(effect.action.labelRes))
@@ -71,11 +98,22 @@ internal fun HomeRoute(
             }
         }
     }
+    LifecycleStartEffect(viewModel) {
+        viewModel.dispatchEvent(HomeEvent.Started)
+        onStopOrDispose {}
+    }
+    val view = LocalView.current
     HomeScreen(
         state = state,
-        onEvent = viewModel::dispatchEvent,
+        onEvent = { event ->
+            if (event.hasTapHaptic) {
+                viewModel.performTapHaptic { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+            }
+            viewModel.dispatchEvent(event)
+        },
         modifier = modifier,
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        banner = { adsController.Banner(Modifier) }
     )
     if (state.isServiceOffSheetShown) {
         ServiceOffSheet(
@@ -83,15 +121,25 @@ internal fun HomeRoute(
             onDismiss = { viewModel.dispatchEvent(HomeEvent.ServiceOffSheetDismissed) }
         )
     }
+    if (state.isTilesHelpShown) {
+        TilesHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.TilesHelpDismissed) })
+    }
+    if (state.isWidgetHelpShown) {
+        WidgetHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.WidgetHelpDismissed) })
+    }
 }
 
-/** Home (03 and 04 base): the title, a hint and the action tiles in two columns. */
+/**
+ * Home: the title, a hint and the action tiles in two columns. [banner] is the ad slot under the
+ * title, kept away from the tiles; it's empty in the builds without ads.
+ */
 @Composable
 internal fun HomeScreen(
     state: HomeState,
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    banner: @Composable () -> Unit = {}
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
@@ -102,18 +150,32 @@ internal fun HomeScreen(
                 .padding(start = Spacing.md, top = Spacing.sm, end = Spacing.md, bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.smd)
         ) {
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .padding(vertical = Spacing.sm)
-                    .semantics { heading() }
-            )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = Spacing.sm)
+                        .semantics { heading() }
+                )
+                IconButton(onClick = { onEvent(HomeEvent.SettingsClicked) }) {
+                    Icon(
+                        painter = painterResource(PowerButtonIcons.Settings),
+                        contentDescription = stringResource(R.string.home_settings),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            banner()
             Text(
                 text = stringResource(R.string.home_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (state.isAnalyticsOptInShown) {
+                AnalyticsOptInCard(onAnswer = { onEvent(HomeEvent.AnalyticsOptInAnswered(it)) })
+            }
             ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
             if (state.hasShortcuts) {
                 ShortcutsSection(isFloatingButtonOn = state.isFloatingButtonOn, onEvent = onEvent)
@@ -153,24 +215,6 @@ private fun ActionGrid(actions: List<Action>, onActionClick: (Action) -> Unit) {
     }
 }
 
-/** Opens [uri] in a store app, or the Play web page when no app handles a market:// link. */
-private fun Context.openStore(uri: String) {
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
-    } catch (e: ActivityNotFoundException) {
-        val webUri = playWebFallback(uri)
-        if (webUri == null) {
-            Logger.w("No app opens $uri", e)
-            return
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, webUri.toUri()))
-        } catch (webError: ActivityNotFoundException) {
-            Logger.w("No app opens $webUri", webError)
-        }
-    }
-}
-
 @Preview(name = "Free", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenFreePreview() {
@@ -190,6 +234,17 @@ private fun HomeScreenLightPreview() {
 private fun HomeScreenProPreview() {
     PowerButtonTheme(darkTheme = false) {
         HomeScreen(state = HomeState(title = "PowerButton Pro", hasShortcuts = true), onEvent = {})
+    }
+}
+
+@Preview(name = "Pro, opt-in region", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenOptInPreview() {
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(
+            state = HomeState(title = "PowerButton Pro", hasShortcuts = true, isAnalyticsOptInShown = true),
+            onEvent = {}
+        )
     }
 }
 

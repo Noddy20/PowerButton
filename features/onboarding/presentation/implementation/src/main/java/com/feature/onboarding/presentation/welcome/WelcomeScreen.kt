@@ -21,6 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -29,6 +34,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.core.analytics.Analytics
+import com.core.analytics.AnalyticsEvent
 import com.core.designsystem.compose.BorderRadius
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
@@ -45,8 +52,30 @@ private val features = listOf(
     R.string.onboarding_welcome_feature_open_source
 )
 
+/** The welcome screen, logging the start of onboarding once and the step when it's done. */
+@Composable
+internal fun WelcomeRoute(analytics: Analytics, onGetStartedClick: () -> Unit, modifier: Modifier = Modifier) {
+    // Saved, so a rotation or process death doesn't log the start again.
+    var hasLoggedStart by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!hasLoggedStart) {
+            hasLoggedStart = true
+            analytics.log(AnalyticsEvent.OnboardingStarted)
+        }
+    }
+    WelcomeScreen(
+        onGetStartedClick = {
+            analytics.log(AnalyticsEvent.OnboardingStepCompleted(STEP_WELCOME))
+            onGetStartedClick()
+        },
+        modifier = modifier
+    )
+}
+
+private const val STEP_WELCOME = "welcome"
+
 /**
- * Onboarding 01, Welcome: what the app does, then "Get started" to the Accessibility
+ * Onboarding's Welcome screen: what the app does, then "Get started" to the Accessibility
  * disclosure. The content is centred and scrolls on short screens; the button stays at the bottom.
  */
 @Composable
