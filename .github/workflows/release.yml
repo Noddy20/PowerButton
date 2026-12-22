@@ -145,24 +145,6 @@ jobs:
           ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
         run: ./gradlew bundlePlayFreeRelease assemblePlayFreeRelease bundlePlayPaidRelease assemblePlayPaidRelease
 
-      - name: Upload Crashlytics mapping files
-        if: steps.crashlytics.outputs.enabled == 'true'
-        env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
-          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
-        run: |
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
-          app_dir=product/powerbutton/app
-          firebase crashlytics:mappingfile:upload --app="$FIREBASE_APP_ID_FREE" \
-            --resource-file="$app_dir/src/playFree/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
-            "$app_dir/build/outputs/mapping/playFreeRelease/mapping.txt"
-          firebase crashlytics:mappingfile:upload --app="$FIREBASE_APP_ID_PAID" \
-            --resource-file="$app_dir/src/playPaid/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
-            "$app_dir/build/outputs/mapping/playPaidRelease/mapping.txt"
-
       # One folder per Play app: dist/playFree and dist/playPaid, each with its AAB, APK and
       # R8 mapping file.
       - name: Collect outputs
@@ -181,6 +163,33 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload Crashlytics mapping files
+        # After the artifact is kept: a Firebase outage or a bad key must not stop the release.
+        # The step still shows as failed, with a warning, so a missing upload is noticed.
+        if: steps.crashlytics.outputs.enabled == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          app_dir=product/powerbutton/app
+          failed=0
+          upload() {
+            firebase crashlytics:mappingfile:upload --app="$2" \
+              --resource-file="$app_dir/src/$1/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
+              "$app_dir/build/outputs/mapping/$1Release/mapping.txt" || {
+              echo "::warning::The $1 mapping file didn't reach Crashlytics; upload dist/$1/mapping.txt from the release artifact by hand."
+              failed=1
+            }
+          }
+          upload playFree "$FIREBASE_APP_ID_FREE"
+          upload playPaid "$FIREBASE_APP_ID_PAID"
+          exit "$failed"
 
       - name: Remove keystore
         if: always()

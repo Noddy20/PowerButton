@@ -180,6 +180,9 @@ a mapping file ID, and after it uploads both mapping files.
 
 Without it the release still runs, and the mapping files are kept in the
 workflow's artifact, but Crashlytics shows obfuscated stack traces.
+If the upload itself fails (a Firebase outage, an expired key or a missing
+role), the release still finishes: the step is marked failed with a warning,
+and the mapping files can be uploaded by hand from the artifact.
 
 ## Claude code review
 
