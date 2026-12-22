@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
     implementation(projects.core.multiThreading.api)
+    implementation(projects.core.logger)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.features.floatingButton.data.api))
     testImplementation(testFixtures(projects.features.actions.domain.api))

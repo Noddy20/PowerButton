@@ -6,13 +6,13 @@ import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
  * Redraws the widgets when the actions picked in Settings change. A widget's own session ends
- * shortly after each update, so a change made later wouldn't reach it otherwise. The first value
- * is the one the widgets already show.
+ * shortly after each update, so a change made later wouldn't reach it otherwise. It also redraws
+ * once when the app starts: the widgets may show picks from before the process last ended, and
+ * with no widget placed the update does nothing.
  */
 internal class WidgetRefresher(
     private val observeShownActions: ObserveShownActionsUseCase,
@@ -23,7 +23,7 @@ internal class WidgetRefresher(
 
     override fun onAppStart() {
         scope.launch {
-            observeShownActions().distinctUntilChanged().drop(1).collect { refresh() }
+            observeShownActions().distinctUntilChanged().collect { refresh() }
         }
     }
 }
