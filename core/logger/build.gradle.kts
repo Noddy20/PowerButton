@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.convention.android.library)
+    alias(libs.plugins.lib.test)
 }
 
 android {
@@ -16,4 +17,8 @@ android {
             )
         }
     }
+}
+
+dependencies {
+    testImplementation(projects.core.testUtils)
 }
