@@ -1,0 +1,16 @@
+# Copy to play.properties (git-ignored) to build the Play variants with our Firebase and
+# AdMob config. CI sets the same names as environment variables from GitHub secrets.
+# Leave a value empty to build without it: Firebase stays off, and debug builds always use
+# Google's test ad IDs. A playFree release needs the three ADMOB_ values.
+
+# Firebase: one project with two Android apps (free and paid), from the Firebase console.
+FIREBASE_APP_ID_FREE=
+FIREBASE_APP_ID_PAID=
+FIREBASE_SENDER_ID=
+FIREBASE_API_KEY=
+FIREBASE_PROJECT_ID=
+
+# AdMob: the app ID and the two ad units (playFree only).
+ADMOB_APP_ID=
+ADMOB_BANNER_ID=
+ADMOB_INTERSTITIAL_ID=
