@@ -117,7 +117,8 @@ internal class HomeViewModel @Inject constructor(
 
     /**
      * Runs [haptic], the screen's own haptic call, when a tile is tapped and the haptic feedback
-     * setting is on. It is called straight from the tap so the vibration isn't delayed.
+     * setting is on. It is called straight from the tap so the vibration isn't delayed. It confirms
+     * the press, like a keyboard's, so it comes before the action's outcome, whatever that is.
      */
     fun performTapHaptic(haptic: () -> Unit) = hapticFeedback.perform(haptic)
 

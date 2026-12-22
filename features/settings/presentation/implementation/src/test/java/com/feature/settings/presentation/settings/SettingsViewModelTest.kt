@@ -254,6 +254,12 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
 
         assertTrue(analyticsConsent.isGranted.value)
         assertTrue(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = false))
+        runCurrent()
+
+        assertFalse(analyticsConsent.isGranted.value)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
     }
 
     @Test

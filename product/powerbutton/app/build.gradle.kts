@@ -156,6 +156,7 @@ listOf("record", "verify", "compare").forEach { action ->
 }
 
 dependencies {
+    testImplementation(testFixtures(projects.core.crashReporting.api))
     implementation(projects.core.designSystem)
     implementation(libs.androidx.core.ktx)
     implementation(projects.core.edition)

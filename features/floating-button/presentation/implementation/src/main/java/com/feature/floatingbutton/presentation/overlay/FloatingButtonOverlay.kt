@@ -81,8 +81,8 @@ internal class FloatingButtonOverlay(
                 .collect { shown ->
                     if (shown) {
                         val showHint = !hints.isHintShown.first()
-                        overlay.show(positions.position.first(), showHint)
-                        if (showHint) hints.setHintShown()
+                        // Saved only once the user has seen it.
+                        if (overlay.show(positions.position.first(), showHint)) hints.setHintShown()
                     } else {
                         overlay.hide()
                     }
@@ -98,8 +98,11 @@ internal class FloatingButtonOverlay(
     private suspend fun hideIfRestartedWithoutStartOnBoot(service: AccessibilityService) {
         val current = bootCount.read(service) ?: return
         val last = bootCounts.lastBootCount()
-        if (last != null && last != current && !settings.isStartOnBoot.first()) settings.setBubbleHidden(true)
         bootCounts.setLastBootCount(current)
+        if (last == null || last == current) return
+        // With the floating button off there's no bubble to keep away; hiding it now would keep it
+        // away when the user turns the button on later.
+        if (settings.isEnabled.first() && !settings.isStartOnBoot.first()) settings.setBubbleHidden(true)
     }
 
     override fun onDisconnected() {

@@ -16,6 +16,7 @@ dependencies {
     implementation(projects.features.quickSettings.presentation.api)
     implementation(projects.features.widget.presentation.api)
     implementation(projects.core.designSystem)
+    implementation(projects.core.logger)
     implementation(projects.core.edition)
     implementation(projects.core.ads.api)
     implementation(projects.core.analytics.api)

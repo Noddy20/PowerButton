@@ -106,7 +106,7 @@ internal fun HomeRoute(
     HomeScreen(
         state = state,
         onEvent = { event ->
-            if (event is HomeEvent.ActionClicked) {
+            if (event.hasTapHaptic) {
                 viewModel.performTapHaptic { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
             }
             viewModel.dispatchEvent(event)
