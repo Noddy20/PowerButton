@@ -1,7 +1,6 @@
 package com.nnk.powerbutton.di
 
 import com.core.crashreporting.CrashReporter
-import com.core.crashreporting.LoggedError
 import com.core.logger.Logger
 import com.core.startup.AppStartListener
 import dagger.Module
@@ -23,9 +22,7 @@ internal interface StartupModule {
         @Provides
         @IntoSet
         fun providesLoggerForwarding(crashReporter: CrashReporter): AppStartListener = AppStartListener {
-            Logger.errorListener = Logger.ErrorListener { message, t ->
-                crashReporter.recordNonFatal(t ?: LoggedError(message.orEmpty()), message)
-            }
+            Logger.errorListener = CrashReportingErrorListener(crashReporter)
         }
     }
 }

@@ -10,18 +10,18 @@ import org.junit.Test
 
 class WidgetRefresherTest : BaseCoroutineUnitTest() {
     @Test
-    fun widgetsRedrawOnlyWhenThePickedActionsChange() = runTest(mainCoroutineRule.testDispatcher) {
+    fun widgetsRedrawAtStartAndWhenThePickedActionsChange() = runTest(mainCoroutineRule.testDispatcher) {
         val shownActions = FakeObserveShownActionsUseCase()
         var refreshes = 0
         WidgetRefresher(shownActions, dispatchersProvider) { refreshes++ }.onAppStart()
         runCurrent()
-        assertEquals(0, refreshes)
-
-        shownActions.shown.value = listOf(Action.LOCK)
-        runCurrent()
-        shownActions.shown.value = listOf(Action.LOCK)
-        runCurrent()
-
         assertEquals(1, refreshes)
+
+        shownActions.shown.value = listOf(Action.LOCK)
+        runCurrent()
+        shownActions.shown.value = listOf(Action.LOCK)
+        runCurrent()
+
+        assertEquals(2, refreshes)
     }
 }
