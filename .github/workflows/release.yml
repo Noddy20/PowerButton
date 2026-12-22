@@ -1,7 +1,8 @@
 name: Release
 
-# Builds a signed AAB and APK, attaches them to a GitHub release, and
-# optionally uploads the AAB to Google Play.
+# Builds signed AABs and APKs of both Play apps (playFree, com.nnk.powerbutton, and playPaid,
+# com.nnk.powerbutton.pro), attaches them to a GitHub release, and optionally uploads each AAB to
+# its own Google Play app.
 #
 # Start it by pushing a version tag (git tag v1.2.0 && git push origin v1.2.0),
 # or by hand from the Actions tab.
@@ -14,6 +15,13 @@ name: Release
 #     RELEASE_KEY_PASSWORD
 #   Secret (required only for Google Play):
 #     PLAY_SERVICE_ACCOUNT_JSON   JSON key of a service account with release access in Play Console
+#   Secrets (Firebase and AdMob config; README, "Firebase and AdMob config"):
+#     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID   required: a playFree release stops without them
+#     FIREBASE_APP_ID_FREE, FIREBASE_APP_ID_PAID, FIREBASE_SENDER_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID
+#                                 optional: without them the apps ship with analytics and crash reporting off
+#   Secret (optional, for readable Crashlytics stack traces):
+#     FIREBASE_SERVICE_ACCOUNT_JSON   JSON key of a service account with the Firebase Crashlytics Admin role;
+#                                 without it the release still runs, but crash stack traces stay obfuscated
 #   Variables (optional):
 #     PLAY_PUBLISH_ENABLED        "true" turns on the Google Play job; anything else skips it
 #     PLAY_TRACK                  internal (default), alpha, beta or production
@@ -37,10 +45,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  # The playFree applicationId. This workflow builds playFree only for now.
-  APPLICATION_ID: com.nnk.powerbutton
 
 jobs:
   build:
@@ -97,7 +101,34 @@ jobs:
           echo "VERSION_CODE=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "versionName=$version_name versionCode=$((VERSION_CODE_OFFSET + GITHUB_RUN_NUMBER))"
 
-      - name: Build AAB and APK
+      # Crashlytics runs without its Gradle plugin, so the Firebase CLI gives each app a mapping
+      # file ID before the build packages it, and uploads the mapping files after.
+      - name: Check Crashlytics upload secret
+        id: crashlytics
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -n "$FIREBASE_APP_ID_FREE" ] && [ -n "$FIREBASE_APP_ID_PAID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_JSON or a FIREBASE_APP_ID_ secret is missing: mapping files won't be uploaded and Crashlytics stack traces stay obfuscated."
+          fi
+
+      - name: Install the Firebase CLI
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: npm install --global firebase-tools@16
+
+      - name: Generate Crashlytics mapping file IDs
+        if: steps.crashlytics.outputs.enabled == 'true'
+        run: |
+          for variant in playFree playPaid; do
+            firebase crashlytics:mappingfile:generateid \
+              --resource-file="product/powerbutton/app/src/$variant/res/values/com_google_firebase_crashlytics_mappingfileid.xml"
+          done
+
+      - name: Build AABs and APKs
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -112,15 +143,19 @@ jobs:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
           ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
-        run: ./gradlew bundlePlayFreeRelease assemblePlayFreeRelease
+        run: ./gradlew bundlePlayFreeRelease assemblePlayFreeRelease bundlePlayPaidRelease assemblePlayPaidRelease
 
+      # One folder per Play app: dist/playFree and dist/playPaid, each with its AAB, APK and
+      # R8 mapping file.
       - name: Collect outputs
         run: |
-          mkdir -p dist
-          find . -path "*/build/outputs/bundle/playFreeRelease/*.aab" -exec cp {} dist/ \;
-          find . -path "*/build/outputs/apk/playFree/release/*.apk" -exec cp {} dist/ \;
-          find . -path "*/build/outputs/mapping/playFreeRelease/mapping.txt" -exec cp {} dist/ \;
-          ls -l dist
+          for variant in playFree playPaid; do
+            mkdir -p "dist/$variant"
+            find . -path "*/build/outputs/bundle/${variant}Release/*.aab" -exec cp {} "dist/$variant/" \;
+            find . -path "*/build/outputs/apk/$variant/release/*.apk" -exec cp {} "dist/$variant/" \;
+            find . -path "*/build/outputs/mapping/${variant}Release/mapping.txt" -exec cp {} "dist/$variant/" \;
+          done
+          ls -lR dist
 
       - uses: actions/upload-artifact@v7
         with:
@@ -128,6 +163,33 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload Crashlytics mapping files
+        # After the artifact is kept: a Firebase outage or a bad key must not stop the release.
+        # The step still shows as failed, with a warning, so a missing upload is noticed.
+        if: steps.crashlytics.outputs.enabled == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
+          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          app_dir=product/powerbutton/app
+          failed=0
+          upload() {
+            firebase crashlytics:mappingfile:upload --app="$2" \
+              --resource-file="$app_dir/src/$1/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
+              "$app_dir/build/outputs/mapping/$1Release/mapping.txt" || {
+              echo "::warning::The $1 mapping file didn't reach Crashlytics; upload dist/$1/mapping.txt from the release artifact by hand."
+              failed=1
+            }
+          }
+          upload playFree "$FIREBASE_APP_ID_FREE"
+          upload playPaid "$FIREBASE_APP_ID_PAID"
+          exit "$failed"
 
       - name: Remove keystore
         if: always()
@@ -150,15 +212,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.aab dist/*.apk \
+          gh release create "$GITHUB_REF_NAME" dist/*/*.aab dist/*/*.apk \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
 
   google-play:
-    name: Upload to Google Play
+    name: Upload ${{ matrix.variant }} to Google Play
     if: vars.PLAY_PUBLISH_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment: release
+    strategy:
+      # One app failing (for example, not created in Play Console yet) doesn't stop the other.
+      fail-fast: false
+      matrix:
+        include:
+          - variant: playFree
+            package: com.nnk.powerbutton
+          - variant: playPaid
+            package: com.nnk.powerbutton.pro
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -175,12 +246,12 @@ jobs:
           fi
 
       # Third-party action, pinned to the commit of v1.1.5 because it receives the Play credentials.
-      # The app must already exist in Play Console, and its first AAB must be uploaded by hand.
+      # Each app must already exist in Play Console, and its first AAB must be uploaded by hand.
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ${{ env.APPLICATION_ID }}
-          releaseFiles: dist/*.aab
-          mappingFile: dist/mapping.txt
+          packageName: ${{ matrix.package }}
+          releaseFiles: dist/${{ matrix.variant }}/*.aab
+          mappingFile: dist/${{ matrix.variant }}/mapping.txt
           track: ${{ inputs.play_track || vars.PLAY_TRACK || 'internal' }}
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
