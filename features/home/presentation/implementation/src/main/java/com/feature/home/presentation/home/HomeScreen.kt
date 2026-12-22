@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.ads.AdsController
 import com.core.designsystem.compose.PowerButtonIcons
 import com.core.designsystem.compose.PowerButtonTheme
 import com.core.designsystem.compose.Spacing
@@ -57,6 +58,7 @@ private const val PREVIEW_TITLE = "PowerButton"
 internal fun HomeRoute(
     onOpenAccessibilityDisclosure: () -> Unit,
     onOpenSettings: () -> Unit,
+    adsController: AdsController,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -77,6 +79,10 @@ internal fun HomeRoute(
 
                 HomeEffect.RequestAddTile -> context.requestAddLockTile { outcome ->
                     viewModel.dispatchEvent(HomeEvent.TileRequestEnded(outcome))
+                }
+
+                HomeEffect.RequestPinWidget -> if (!context.requestPinWidget()) {
+                    viewModel.dispatchEvent(HomeEvent.WidgetPinUnsupported)
                 }
 
                 HomeEffect.ShowTileAdded -> snackbarHostState.showSnackbar(
@@ -100,13 +106,14 @@ internal fun HomeRoute(
     HomeScreen(
         state = state,
         onEvent = { event ->
-            if (event is HomeEvent.ActionClicked) {
+            if (event.hasTapHaptic) {
                 viewModel.performTapHaptic { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
             }
             viewModel.dispatchEvent(event)
         },
         modifier = modifier,
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        banner = { adsController.Banner(Modifier) }
     )
     if (state.isServiceOffSheetShown) {
         ServiceOffSheet(
@@ -117,15 +124,22 @@ internal fun HomeRoute(
     if (state.isTilesHelpShown) {
         TilesHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.TilesHelpDismissed) })
     }
+    if (state.isWidgetHelpShown) {
+        WidgetHelpDialog(onDismiss = { viewModel.dispatchEvent(HomeEvent.WidgetHelpDismissed) })
+    }
 }
 
-/** Home: the title, a hint and the action tiles in two columns. */
+/**
+ * Home: the title, a hint and the action tiles in two columns. [banner] is the ad slot under the
+ * title, kept away from the tiles; it's empty in the builds without ads.
+ */
 @Composable
 internal fun HomeScreen(
     state: HomeState,
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    banner: @Composable () -> Unit = {}
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
@@ -153,11 +167,15 @@ internal fun HomeScreen(
                     )
                 }
             }
+            banner()
             Text(
                 text = stringResource(R.string.home_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (state.isAnalyticsOptInShown) {
+                AnalyticsOptInCard(onAnswer = { onEvent(HomeEvent.AnalyticsOptInAnswered(it)) })
+            }
             ActionGrid(actions = state.actions, onActionClick = { onEvent(HomeEvent.ActionClicked(it)) })
             if (state.hasShortcuts) {
                 ShortcutsSection(isFloatingButtonOn = state.isFloatingButtonOn, onEvent = onEvent)
@@ -216,6 +234,17 @@ private fun HomeScreenLightPreview() {
 private fun HomeScreenProPreview() {
     PowerButtonTheme(darkTheme = false) {
         HomeScreen(state = HomeState(title = "PowerButton Pro", hasShortcuts = true), onEvent = {})
+    }
+}
+
+@Preview(name = "Pro, opt-in region", widthDp = 360, heightDp = 800)
+@Composable
+private fun HomeScreenOptInPreview() {
+    PowerButtonTheme(darkTheme = false) {
+        HomeScreen(
+            state = HomeState(title = "PowerButton Pro", hasShortcuts = true, isAnalyticsOptInShown = true),
+            onEvent = {}
+        )
     }
 }
 
