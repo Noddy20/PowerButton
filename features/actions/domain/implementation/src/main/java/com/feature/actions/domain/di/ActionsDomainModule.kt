@@ -6,6 +6,8 @@ import com.feature.actions.data.haptics.HapticsSettingRepository
 import com.feature.actions.data.volume.VolumeController
 import com.feature.actions.domain.haptics.HapticFeedback
 import com.feature.actions.domain.haptics.HapticFeedbackImpl
+import com.feature.actions.domain.usecase.DismissNotificationShadeUseCase
+import com.feature.actions.domain.usecase.DismissNotificationShadeUseCaseImpl
 import com.feature.actions.domain.usecase.ObserveServiceEnabledUseCase
 import com.feature.actions.domain.usecase.ObserveServiceEnabledUseCaseImpl
 import com.feature.actions.domain.usecase.RunActionUseCase
@@ -42,4 +44,11 @@ internal object ActionsDomainModule {
     fun providesObserveServiceEnabledUseCase(
         globalActionController: GlobalActionController
     ): ObserveServiceEnabledUseCase = ObserveServiceEnabledUseCaseImpl(globalActionController)
+
+    @Provides
+    fun providesDismissNotificationShadeUseCase(
+        globalActionController: GlobalActionController,
+        dispatchersProvider: DispatchersProvider
+    ): DismissNotificationShadeUseCase =
+        DismissNotificationShadeUseCaseImpl(globalActionController, dispatchersProvider)
 }
