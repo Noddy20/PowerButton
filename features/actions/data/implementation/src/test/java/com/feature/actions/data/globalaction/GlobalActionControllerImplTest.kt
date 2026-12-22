@@ -1,6 +1,7 @@
 package com.feature.actions.data.globalaction
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.util.Log
 import com.feature.actions.data.service.AccessibilityServiceHolder
 import kotlinx.coroutines.flow.first
@@ -62,5 +63,25 @@ class GlobalActionControllerImplTest {
 
         assertFalse(controller.isServiceConnected.first())
         assertEquals(GlobalActionOutcome.SERVICE_NOT_CONNECTED, controller.perform(GlobalAction.TAKE_SCREENSHOT))
+    }
+
+    @Test
+    fun fromAndroid12TheShadeClosesWithTheGlobalAction() {
+        whenever(service.performGlobalAction(any())).thenReturn(true)
+        val controller = GlobalActionControllerImpl(holder, sdkInt = Build.VERSION_CODES.S)
+        holder.onConnected(service)
+
+        assertEquals(GlobalActionOutcome.DONE, controller.perform(GlobalAction.DISMISS_NOTIFICATION_SHADE))
+        verify(service).performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+    }
+
+    @Test
+    fun beforeAndroid12TheShadeClosesWithBack() {
+        whenever(service.performGlobalAction(any())).thenReturn(true)
+        val controller = GlobalActionControllerImpl(holder, sdkInt = Build.VERSION_CODES.R)
+        holder.onConnected(service)
+
+        assertEquals(GlobalActionOutcome.DONE, controller.perform(GlobalAction.DISMISS_NOTIFICATION_SHADE))
+        verify(service).performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
     }
 }

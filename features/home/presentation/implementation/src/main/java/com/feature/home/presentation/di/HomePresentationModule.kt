@@ -1,5 +1,6 @@
 package com.feature.home.presentation.di
 
+import com.core.ads.AdsController
 import com.core.architecture.presentation.navigation.EntryProviderInstaller
 import com.feature.home.presentation.home.HomeRoute as HomeScreenRoute
 import com.feature.home.presentation.navigation.HomeRoute
@@ -16,12 +17,14 @@ import dagger.multibindings.IntoSet
 internal object HomePresentationModule {
     @Provides
     @IntoSet
-    fun providesHomeEntries(): EntryProviderInstaller = EntryProviderInstaller { navigator ->
-        entry<HomeRoute> {
-            HomeScreenRoute(
-                onOpenAccessibilityDisclosure = { navigator.navigate(AccessibilityDisclosureKey) },
-                onOpenSettings = { navigator.navigate(SettingsKey) }
-            )
+    fun providesHomeEntries(adsController: AdsController): EntryProviderInstaller =
+        EntryProviderInstaller { navigator ->
+            entry<HomeRoute> {
+                HomeScreenRoute(
+                    onOpenAccessibilityDisclosure = { navigator.navigate(AccessibilityDisclosureKey) },
+                    onOpenSettings = { navigator.navigate(SettingsKey) },
+                    adsController = adsController
+                )
+            }
         }
-    }
 }

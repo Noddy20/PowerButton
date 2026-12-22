@@ -1,0 +1,23 @@
+PowerButton puts your phone's hardware-button actions on the screen. It helps when a power or volume button is broken, worn out or hard to reach.
+
+<b>Actions</b>
+<ul>
+<li>Lock the screen (works with fingerprint and face unlock)</li>
+<li>Open the power menu</li>
+<li>Volume up, volume down and mute</li>
+<li>Take a screenshot</li>
+</ul>
+
+<b>Run them from where you are</b>
+<ul>
+<li>A floating button over other apps, which you can drag, resize or hide</li>
+<li>Quick Settings tiles</li>
+<li>A resizable home-screen widget</li>
+</ul>
+
+<b>Private by design</b>
+The F-Droid version has no ads, no analytics and no crash reporting, and it doesn't have the internet permission. No root is needed.
+
+PowerButton uses Android's Accessibility service only to perform the actions you tap: locking, opening the power menu, taking a screenshot and closing the notification shade. It never reads what's on your screen or what you type. On Android 13 and later, apps installed outside Google Play need "Allow restricted settings" in the app's info screen before the service can be turned on; the app shows how.
+
+Source code: https://github.com/Noddy20/PowerButton
