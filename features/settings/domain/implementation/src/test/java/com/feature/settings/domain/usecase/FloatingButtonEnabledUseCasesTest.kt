@@ -1,8 +1,10 @@
 package com.feature.settings.domain.usecase
 
+import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.data.repository.FakeFloatingButtonSettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,5 +30,19 @@ class FloatingButtonEnabledUseCasesTest {
         ShowHiddenFloatingButtonUseCaseImpl(repository)()
 
         assertFalse(repository.isBubbleHidden.value)
+    }
+
+    @Test
+    fun theBubbleSizeIsReadAndSaved() = runTest {
+        SetBubbleSizeUseCaseImpl(repository)(BubbleSize.SMALL)
+
+        assertEquals(BubbleSize.SMALL, ObserveBubbleSizeUseCaseImpl(repository)().first())
+    }
+
+    @Test
+    fun startOnBootIsReadAndSaved() = runTest {
+        SetStartOnBootUseCaseImpl(repository)(false)
+
+        assertFalse(ObserveStartOnBootUseCaseImpl(repository)().first())
     }
 }

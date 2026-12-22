@@ -2,6 +2,7 @@ package com.feature.floatingbutton.presentation.bubble
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.core.designsystem.compose.BorderRadius
 import com.core.designsystem.compose.PowerButtonIcons
@@ -35,7 +37,7 @@ import kotlinx.coroutines.delay
  * back fully when [touchCount] changes.
  */
 @Composable
-internal fun IdleFadingBubble(touchCount: Int, modifier: Modifier = Modifier) {
+internal fun IdleFadingBubble(touchCount: Int, size: Dp, modifier: Modifier = Modifier) {
     var isIdle by remember { mutableStateOf(false) }
     LaunchedEffect(touchCount) {
         isIdle = false
@@ -43,12 +45,12 @@ internal fun IdleFadingBubble(touchCount: Int, modifier: Modifier = Modifier) {
         isIdle = true
     }
     val alpha by animateFloatAsState(targetValue = if (isIdle) IDLE_ALPHA else 1f, label = "bubble alpha")
-    FloatingBubble(modifier = modifier.alpha(alpha))
+    FloatingBubble(size = size, modifier = modifier.alpha(alpha))
 }
 
 /** The collapsed floating button: a primary circle with the power glyph. */
 @Composable
-internal fun FloatingBubble(modifier: Modifier = Modifier) {
+internal fun FloatingBubble(modifier: Modifier = Modifier, size: Dp = DEFAULT_BUBBLE_SIZE) {
     // The padding leaves room for the shadow inside the wrap-content window.
     Box(modifier = modifier.padding(Spacing.sm)) {
         Surface(
@@ -56,7 +58,7 @@ internal fun FloatingBubble(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shadowElevation = 6.dp,
-            modifier = Modifier.size(BUBBLE_SIZE)
+            modifier = Modifier.size(size)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -68,7 +70,7 @@ internal fun FloatingBubble(modifier: Modifier = Modifier) {
     }
 }
 
-private val BUBBLE_SIZE = 56.dp
+private val DEFAULT_BUBBLE_SIZE = 56.dp
 
 internal const val IDLE_MILLIS = 3_000L
 
@@ -107,6 +109,17 @@ private fun FloatingBubbleDarkPreview() {
 @Composable
 private fun FloatingBubbleIdlePreview() {
     PowerButtonTheme(darkTheme = false) { FloatingBubble(modifier = Modifier.alpha(IDLE_ALPHA)) }
+}
+
+@Preview(name = "Small and large")
+@Composable
+private fun FloatingBubbleSizesPreview() {
+    PowerButtonTheme(darkTheme = false) {
+        Row {
+            FloatingBubble(size = 48.dp)
+            FloatingBubble(size = 64.dp)
+        }
+    }
 }
 
 @Preview(name = "Hint")

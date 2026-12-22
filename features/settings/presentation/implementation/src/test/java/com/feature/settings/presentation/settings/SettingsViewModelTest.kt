@@ -1,14 +1,21 @@
 package com.feature.settings.presentation.settings
 
+import com.core.ads.FakeAdsController
+import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.floatingbutton.data.bubble.BubbleSize
+import com.feature.settings.domain.usecase.FakeObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeObserveStartOnBootUseCase
+import com.feature.settings.domain.usecase.FakeSetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
+import com.feature.settings.domain.usecase.FakeSetStartOnBootUseCase
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -26,6 +33,12 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val setShownActions = FakeSetShownActionsUseCase()
     private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
     private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
+    private val bubbleSize = FakeObserveBubbleSizeUseCase()
+    private val setBubbleSize = FakeSetBubbleSizeUseCase()
+    private val startOnBoot = FakeObserveStartOnBootUseCase()
+    private val setStartOnBoot = FakeSetStartOnBootUseCase()
+    private val adsController = FakeAdsController()
+    private val analyticsConsent = FakeAnalyticsConsent()
 
     private fun viewModel(hasShortcuts: Boolean = true) = viewModel(edition(hasShortcuts))
 
@@ -36,7 +49,13 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         setHapticsEnabled = setHapticsEnabled,
         setShownActions = setShownActions,
         observeFloatingButtonEnabled = floatingEnabled,
-        setFloatingButtonEnabled = setFloatingEnabled
+        setFloatingButtonEnabled = setFloatingEnabled,
+        observeBubbleSize = bubbleSize,
+        setBubbleSize = setBubbleSize,
+        observeStartOnBoot = startOnBoot,
+        setStartOnBoot = setStartOnBoot,
+        adsController = adsController,
+        analyticsConsent = analyticsConsent
     )
 
     @Test
@@ -70,6 +89,52 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
 
         assertEquals(listOf(true), setFloatingEnabled.saved)
         assertTrue(viewModel.currentState.isFloatingButtonOn)
+    }
+
+    @Test
+    fun pickingABubbleSizeSavesItAndClosesThePicker() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertEquals(BubbleSize.MEDIUM, viewModel.currentState.bubbleSize)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isBubbleSizePickerShown)
+
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePicked(BubbleSize.LARGE))
+        runCurrent()
+        bubbleSize.size.value = BubbleSize.LARGE
+        runCurrent()
+
+        assertEquals(listOf(BubbleSize.LARGE), setBubbleSize.saved)
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(BubbleSize.LARGE, viewModel.currentState.bubbleSize)
+    }
+
+    @Test
+    fun dismissingTheSizePickerSavesNothing() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizeClicked)
+        viewModel.dispatchEvent(SettingsEvent.BubbleSizePickerDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isBubbleSizePickerShown)
+        assertEquals(emptyList<BubbleSize>(), setBubbleSize.saved)
+    }
+
+    @Test
+    fun theStartOnBootSwitchSavesAndFollowsTheSetting() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.currentState.isStartOnBootOn)
+
+        viewModel.dispatchEvent(SettingsEvent.StartOnBootToggled(false))
+        runCurrent()
+        startOnBoot.isEnabled.value = false
+        runCurrent()
+
+        assertEquals(listOf(false), setStartOnBoot.saved)
+        assertFalse(viewModel.currentState.isStartOnBootOn)
     }
 
     @Test
@@ -158,6 +223,43 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
             listOf(SettingsEffect.OpenBatteryOptimizationSettings, SettingsEffect.OpenManufacturerBatterySteps),
             effects
         )
+    }
+
+    @Test
+    fun privacyOptionsShowWhenTheRegionNeedsThemAndOpenTheConsentForm() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        assertFalse(viewModel.currentState.isPrivacyOptionsShown)
+
+        adsController.isPrivacyOptionsRequired.value = true
+        runCurrent()
+        assertTrue(viewModel.currentState.isPrivacyOptionsShown)
+
+        viewModel.dispatchEvent(SettingsEvent.PrivacyOptionsClicked)
+        runCurrent()
+        assertEquals(listOf<SettingsEffect>(SettingsEffect.ShowPrivacyOptions), effects)
+    }
+
+    @Test
+    fun theAnalyticsSwitchFollowsAndSavesTheConsent() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.currentState.hasAnalyticsSwitch)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = true))
+        runCurrent()
+
+        assertTrue(analyticsConsent.isGranted.value)
+        assertTrue(viewModel.currentState.isAnalyticsOn)
+
+        viewModel.dispatchEvent(SettingsEvent.AnalyticsToggled(isOn = false))
+        runCurrent()
+
+        assertFalse(analyticsConsent.isGranted.value)
+        assertFalse(viewModel.currentState.isAnalyticsOn)
     }
 
     @Test

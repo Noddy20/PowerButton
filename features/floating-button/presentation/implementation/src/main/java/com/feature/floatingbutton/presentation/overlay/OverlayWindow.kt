@@ -3,16 +3,20 @@ package com.feature.floatingbutton.presentation.overlay
 import android.accessibilityservice.AccessibilityService
 import com.feature.actions.domain.model.Action
 import com.feature.floatingbutton.data.bubble.BubblePosition
+import com.feature.floatingbutton.data.bubble.BubbleSize
 
 /** The floating button's window over other apps. */
 internal interface OverlayWindow {
     /**
      * Shows the bubble at [saved], or at its starting place when it was never moved, with the
-     * one-time hint beside it when [showHint].
+     * one-time hint beside it when [showHint]. Returns true when the hint was actually shown.
      */
-    fun show(saved: BubblePosition?, showHint: Boolean)
+    fun show(saved: BubblePosition?, showHint: Boolean): Boolean
 
     fun hide()
+
+    /** Resizes the bubble, keeping it on its edge. */
+    fun setBubbleSize(size: BubbleSize)
 
     /** Brings the bubble back after an action from the panel, which leaves it hidden. */
     fun showBubble()
