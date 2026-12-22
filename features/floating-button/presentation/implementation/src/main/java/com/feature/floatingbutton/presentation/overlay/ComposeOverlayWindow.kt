@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.core.designsystem.compose.PowerButtonTheme
+import com.core.logger.Logger
 import com.feature.floatingbutton.data.bubble.BubblePosition
 import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.floatingbutton.presentation.R
@@ -46,18 +47,25 @@ internal class ComposeOverlayWindow(
     private val bubbleSize = mutableStateOf(BubbleSize.MEDIUM)
     private var hint: HintWindow? = null
     private val panel = PanelWindow(service, windowManager)
+    private val dismissHintLater = Runnable(::dismissHint)
+    private var longPress: Runnable? = null
 
     private val configurationCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
-            if (view != null) moveTo(placement().restored(position, screen()))
+            if (view == null) return
+            // The hint and the panel are placed for the old screen: close them, then keep the
+            // bubble on its side of the new one.
+            dismissHint()
+            if (panel.isShown) collapse()
+            moveTo(placement().restored(position, screen()))
         }
 
         @Deprecated("Deprecated in Java")
         override fun onLowMemory() = Unit
     }
 
-    override fun show(saved: BubblePosition?, showHint: Boolean) {
-        if (view != null) return
+    override fun show(saved: BubblePosition?, showHint: Boolean): Boolean {
+        if (view != null) return false
         val owner = OverlayLifecycleOwner().also { lifecycleOwner = it }
         val composeView = ComposeView(service).apply {
             setViewTreeLifecycleOwner(owner)
@@ -78,16 +86,25 @@ internal class ComposeOverlayWindow(
         position = start
         params.x = start.x
         params.y = start.y
-        windowManager.addView(composeView, params)
+        try {
+            windowManager.addView(composeView, params)
+        } catch (e: WindowManager.BadTokenException) {
+            // The service is going away; it reconnects, and shows the bubble again, later.
+            Logger.w("Floating button not shown", e)
+            owner.onHide()
+            lifecycleOwner = null
+            return false
+        }
         view = composeView
         service.registerComponentCallbacks(configurationCallbacks)
-        if (showHint) {
-            hint = HintWindow(service, windowManager).also { it.show(position, placement(), screen()) }
-            composeView.postDelayed(::dismissHint, HINT_MILLIS)
-        }
+        if (!showHint) return false
+        hint = HintWindow(service, windowManager).also { it.show(position, placement(), screen()) }
+        composeView.postDelayed(dismissHintLater, HINT_MILLIS)
+        return true
     }
 
     private fun dismissHint() {
+        view?.removeCallbacks(dismissHintLater)
         hint?.hide()
         hint = null
     }
@@ -95,6 +112,7 @@ internal class ComposeOverlayWindow(
     override fun hide() {
         val shown = view ?: return
         dismissHint()
+        longPress?.let(shown::removeCallbacks)
         panel.hide()
         service.unregisterComponentCallbacks(configurationCallbacks)
         windowManager.removeView(shown)
@@ -115,12 +133,15 @@ internal class ComposeOverlayWindow(
             onDragEnd = ::settle,
             onTap = ::expand,
             onLongPress = {
-                view?.let(::tapHaptic)
-                Toast.makeText(service, R.string.floating_button_hidden, Toast.LENGTH_SHORT).show()
-                callbacks.onLongPress()
+                // Skipped if the bubble was hidden, for example by the setting, while held.
+                view?.let { bubble ->
+                    tapHaptic(bubble)
+                    Toast.makeText(service, R.string.floating_button_hidden, Toast.LENGTH_SHORT).show()
+                    callbacks.onLongPress()
+                }
             }
         )
-        val longPress = Runnable { tracker.longPress() }
+        val longPress = Runnable { tracker.longPress() }.also { this.longPress = it }
         return View.OnTouchListener { touched, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -133,13 +154,15 @@ internal class ComposeOverlayWindow(
 
                 MotionEvent.ACTION_MOVE -> tracker.move(event.rawX, event.rawY)
 
+                // A new count restarts the idle fade, so it starts when the touch ends.
                 MotionEvent.ACTION_UP -> {
+                    touchCount.intValue++
                     touched.removeCallbacks(longPress)
-                    tracker.up()
-                    touched.performClick()
+                    if (tracker.up()) touched.performClick()
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    touchCount.intValue++
                     touched.removeCallbacks(longPress)
                     tracker.cancel()
                 }
@@ -158,13 +181,15 @@ internal class ComposeOverlayWindow(
         val bubble = view ?: return
         dismissHint()
         tapHaptic(bubble)
-        val bubbleOnRight = position.x > 0
-        val anchorCenterY = position.y + placement().height / 2
+        // In screen coordinates: the panel's full-screen window may be inset differently.
+        val location = IntArray(2).also(bubble::getLocationOnScreen)
+        val anchorScreenY = location[1] + bubble.height / 2
+        val bubbleOnRight = placement().isOnRight(position, screen())
         bubble.visibility = View.GONE
         panel.show(
             actions = callbacks.shownActions,
             onRight = bubbleOnRight,
-            anchorCenterY = anchorCenterY,
+            anchorScreenY = anchorScreenY,
             onAction = { action ->
                 panel.shownView?.let(::tapHaptic)
                 panel.hide()

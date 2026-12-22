@@ -45,6 +45,16 @@ class TileClicksTest {
     }
 
     @Test
+    fun aShadeThatDidntCloseIsntWaitedFor() = runTest {
+        dismissShade.closes = false
+
+        clicks().onClick(Action.LOCK)
+        runCurrent()
+
+        assertEquals(listOf(Action.LOCK), runAction.actions)
+    }
+
+    @Test
     fun withTheServiceOffATapOpensSetup() = runTest {
         serviceEnabled.isEnabled.value = false
 
