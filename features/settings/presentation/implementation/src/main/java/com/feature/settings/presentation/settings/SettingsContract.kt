@@ -21,6 +21,8 @@ import com.feature.floatingbutton.data.bubble.BubbleSize
  * @property isBatteryHelpShown whether the battery optimisation help dialog is open.
  * @property isPrivacyOptionsShown whether the user's region lets them change their ad consent,
  * which shows the "Privacy options" row.
+ * @property hasAnalyticsSwitch whether the user decides about usage and crash data in this app.
+ * @property isAnalyticsOn the "Share usage & crash data" switch.
  */
 internal data class SettingsState(
     val shownActions: List<Action> = Action.entries,
@@ -33,7 +35,9 @@ internal data class SettingsState(
     val isHapticsEnabled: Boolean = true,
     val actionsPickerSelection: Set<Action>? = null,
     val isBatteryHelpShown: Boolean = false,
-    val isPrivacyOptionsShown: Boolean = false
+    val isPrivacyOptionsShown: Boolean = false,
+    val hasAnalyticsSwitch: Boolean = false,
+    val isAnalyticsOn: Boolean = false
 ) : ViewStateModel
 
 internal sealed interface SettingsEvent : Event {
@@ -72,6 +76,8 @@ internal sealed interface SettingsEvent : Event {
     data object PrivacyClicked : SettingsEvent
 
     data object PrivacyOptionsClicked : SettingsEvent
+
+    data class AnalyticsToggled(val isOn: Boolean) : SettingsEvent
 }
 
 internal sealed interface SettingsEffect : Effect {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.core.analytics.AnalyticsConsent
 import com.core.logger.Logger
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.google.android.gms.ads.MobileAds
@@ -26,11 +27,13 @@ import kotlinx.coroutines.launch
 internal class AdMobAdsController(
     private val context: Context,
     private val interstitial: AdMobInterstitial,
+    private val analyticsConsent: AnalyticsConsent,
     private val dispatchers: DispatchersProvider
 ) : AdsController {
     private val consentInformation: ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val isSdkStarted = AtomicBoolean(false)
+    private val isConsentRequested = AtomicBoolean(false)
     private val privacyOptionsRequired = MutableStateFlow(false)
 
     /** True once the ads SDK has started, which it does only after consent allows ads. */
@@ -38,7 +41,9 @@ internal class AdMobAdsController(
 
     override val isPrivacyOptionsRequired: StateFlow<Boolean> = privacyOptionsRequired.asStateFlow()
 
+    /** Asks once per process: an activity recreated by a rotation doesn't ask again. */
     override fun gatherConsent(activity: Activity) {
+        if (!isConsentRequested.compareAndSet(false, true)) return
         consentInformation.requestConsentInfoUpdate(
             activity,
             ConsentRequestParameters.Builder().build(),
@@ -64,9 +69,21 @@ internal class AdMobAdsController(
         onConsentKnown()
     }
 
+    /** Reads the consent form's IAB TCF answers, which it saves in the default preferences. */
+    private fun allowsAnalytics(): Boolean {
+        val tcf = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+        return consentAllowsAnalytics(
+            canRequestAds = consentInformation.canRequestAds(),
+            gdprApplies = tcf.getInt("IABTCF_gdprApplies", 0) == 1,
+            purposeConsents = tcf.getString("IABTCF_PurposeConsents", null)
+        )
+    }
+
     private fun onConsentKnown() {
         privacyOptionsRequired.value =
             consentInformation.privacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.REQUIRED
+        // Off the main thread: the first read loads the preferences file.
+        scope.launch { analyticsConsent.onAdConsent(allowsAnalytics()) }
         if (consentInformation.canRequestAds() && isSdkStarted.compareAndSet(false, true)) {
             // Google asks for the SDK to start off the main thread.
             scope.launch {
@@ -77,4 +94,15 @@ internal class AdMobAdsController(
             }
         }
     }
+}
+
+/**
+ * Where GDPR applies, analytics needs consent to purpose 1 of the consent form (storing or reading
+ * information on the device), the first digit of [purposeConsents]. Elsewhere, being allowed to
+ * request ads is enough.
+ */
+internal fun consentAllowsAnalytics(canRequestAds: Boolean, gdprApplies: Boolean, purposeConsents: String?): Boolean {
+    if (!canRequestAds) return false
+    if (!gdprApplies) return true
+    return purposeConsents.orEmpty().startsWith("1")
 }

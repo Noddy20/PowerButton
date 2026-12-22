@@ -82,8 +82,12 @@ modules {
             parentModule("presentation") { mainModules("api") }
         }
 
+        parentModule("crash-reporting") {
+            mainModules("api", "implementation")
+        }
+
         parentModule("analytics") {
-            mainModules("api")
+            mainModules("api", "implementation")
         }
 
         parentModule("ads") {
@@ -95,6 +99,7 @@ modules {
         }
 
         mainModules("test-utils")
+        mainModules("screenshot-testing")
     }
 
     // Feature Modules

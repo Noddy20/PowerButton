@@ -11,9 +11,12 @@ dependencies {
     implementation(projects.features.actions.presentation.api)
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
+    implementation(projects.core.logger)
     implementation(projects.core.edition)
     implementation(projects.core.ads.api)
+    implementation(projects.core.analytics.api)
     testImplementation(projects.core.testUtils)
     testImplementation(testFixtures(projects.features.settings.domain.api))
     testImplementation(testFixtures(projects.core.ads.api))
+    testImplementation(testFixtures(projects.core.analytics.api))
 }

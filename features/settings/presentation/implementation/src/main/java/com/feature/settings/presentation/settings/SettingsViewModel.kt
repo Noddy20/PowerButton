@@ -2,6 +2,7 @@ package com.feature.settings.presentation.settings
 
 import androidx.lifecycle.viewModelScope
 import com.core.ads.AdsController
+import com.core.analytics.AnalyticsConsent
 import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.viewmodel.BaseViewModel
 import com.core.edition.AppEdition
@@ -32,13 +33,20 @@ internal class SettingsViewModel @Inject constructor(
     private val setBubbleSize: SetBubbleSizeUseCase,
     observeStartOnBoot: ObserveStartOnBootUseCase,
     private val setStartOnBoot: SetStartOnBootUseCase,
-    adsController: AdsController
+    adsController: AdsController,
+    private val analyticsConsent: AnalyticsConsent
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsEffect>() {
 
     init {
         // Not in createInitialState: BaseViewModel builds the initial state while it is itself
         // being constructed, before this class's constructor properties are set.
-        setState { copy(hasShortcuts = edition.hasShortcuts, proStoreUri = edition.proStoreUri) }
+        setState {
+            copy(
+                hasShortcuts = edition.hasShortcuts,
+                proStoreUri = edition.proStoreUri,
+                hasAnalyticsSwitch = analyticsConsent.hasToggle
+            )
+        }
         viewModelScope.launch {
             observeShownActions().collect { actions -> setState { copy(shownActions = actions) } }
         }
@@ -53,6 +61,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeStartOnBoot().collect { on -> setState { copy(isStartOnBootOn = on) } }
+        }
+        viewModelScope.launch {
+            analyticsConsent.isGranted.collect { on -> setState { copy(isAnalyticsOn = on) } }
         }
         viewModelScope.launch {
             adsController.isPrivacyOptionsRequired.collect { shown -> setState { copy(isPrivacyOptionsShown = shown) } }
@@ -108,6 +119,8 @@ internal class SettingsViewModel @Inject constructor(
             SettingsEvent.PrivacyClicked -> dispatchEffect { SettingsEffect.OpenUrl(PRIVACY_POLICY_URL) }
 
             SettingsEvent.PrivacyOptionsClicked -> dispatchEffect { SettingsEffect.ShowPrivacyOptions }
+
+            is SettingsEvent.AnalyticsToggled -> viewModelScope.launch { analyticsConsent.setGranted(event.isOn) }
 
             is SettingsEvent.FloatingButtonToggled -> viewModelScope.launch { setFloatingButtonEnabled(event.isOn) }
 
