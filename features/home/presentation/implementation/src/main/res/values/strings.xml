@@ -17,4 +17,15 @@
     <string name="home_shortcuts_widget_title">Home-screen widget</string>
     <string name="home_shortcuts_widget_summary">Actions on your home screen</string>
     <string name="home_shortcuts_add">Add</string>
+    <string name="home_tiles_help_title">Add Quick Settings tiles</string>
+    <string name="home_tiles_help_body">1. Swipe down twice to open Quick Settings.\n2. Tap the pencil to edit.\n3. Drag the PowerButton tiles you want into place.</string>
+    <string name="home_tiles_help_ok">Got it</string>
+    <string name="home_tiles_added">Lock tile added. Add the others from Quick Settings’ edit panel.</string>
+    <string name="home_tiles_already_added">The Lock tile is already in Quick Settings. Add the others from its edit panel.</string>
+    <string name="home_widget_help_title">Add the widget</string>
+    <string name="home_widget_help_body">1. Touch and hold an empty spot on your home screen.\n2. Tap Widgets.\n3. Find PowerButton and drag the widget into place.</string>
+    <string name="home_analytics_title">Help improve PowerButton</string>
+    <string name="home_analytics_body">Share usage and crash data? It shows which actions work and where the app breaks. It never includes what\'s on your screen. You can change this in Settings.</string>
+    <string name="home_analytics_allow">Allow</string>
+    <string name="home_analytics_decline">No thanks</string>
 </resources>

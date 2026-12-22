@@ -1,8 +1,11 @@
 package com.feature.onboarding.presentation.disclosure
 
+import com.core.analytics.AnalyticsEvent
+import com.core.analytics.FakeAnalytics
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.usecase.FakeObserveServiceEnabledUseCase
 import com.feature.onboarding.domain.usecase.FakeCompleteOnboardingUseCase
+import com.feature.onboarding.domain.usecase.FakeObserveOnboardingCompletedUseCase
 import com.feature.onboarding.domain.usecase.FakeShouldOfferRestrictedSettingsHelpUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -20,10 +23,18 @@ class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
     private val serviceEnabled = FakeObserveServiceEnabledUseCase()
     private val completeOnboarding = FakeCompleteOnboardingUseCase()
     private val restrictedSettingsHelp = FakeShouldOfferRestrictedSettingsHelpUseCase()
+    private val onboardingCompleted = FakeObserveOnboardingCompletedUseCase()
+    private val analytics = FakeAnalytics()
 
     private fun TestScope.viewModelWithEffects():
         Pair<AccessibilityDisclosureViewModel, List<AccessibilityDisclosureEffect>> {
-        val viewModel = AccessibilityDisclosureViewModel(serviceEnabled, completeOnboarding, restrictedSettingsHelp)
+        val viewModel = AccessibilityDisclosureViewModel(
+            serviceEnabled,
+            completeOnboarding,
+            restrictedSettingsHelp,
+            onboardingCompleted,
+            analytics
+        )
         val effects = mutableListOf<AccessibilityDisclosureEffect>()
         backgroundScope.launch(mainCoroutineRule.testDispatcher) { viewModel.effect.toList(effects) }
         // effect has no replay, so start collecting before anything is emitted. The collector
@@ -43,6 +54,51 @@ class AccessibilityDisclosureViewModelTest : BaseCoroutineUnitTest() {
         assertTrue(viewModel.currentState.hasAgreed)
         assertEquals(listOf(AccessibilityDisclosureEffect.OpenAccessibilitySettings), effects)
         assertEquals(0, completeOnboarding.calls)
+    }
+
+    @Test
+    fun onboardingLogsTheStepThePermissionAndTheEnd() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+        serviceEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.OnboardingStepCompleted("disclosure"),
+                AnalyticsEvent.PermissionGranted("accessibility_service"),
+                AnalyticsEvent.OnboardingCompleted
+            ),
+            analytics.events
+        )
+    }
+
+    @Test
+    fun notNowLogsTheDenial() = runTest(mainCoroutineRule.testDispatcher) {
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.NotNowClicked)
+        runCurrent()
+
+        assertEquals(
+            listOf(AnalyticsEvent.PermissionDenied("accessibility_service"), AnalyticsEvent.OnboardingCompleted),
+            analytics.events
+        )
+    }
+
+    @Test
+    fun fromHomeOnlyThePermissionIsLogged() = runTest(mainCoroutineRule.testDispatcher) {
+        onboardingCompleted.isCompleted.value = true
+        val (viewModel, _) = viewModelWithEffects()
+
+        viewModel.dispatchEvent(AccessibilityDisclosureEvent.AgreeClicked)
+        runCurrent()
+        serviceEnabled.isEnabled.value = true
+        runCurrent()
+
+        assertEquals(listOf(AnalyticsEvent.PermissionGranted("accessibility_service")), analytics.events)
     }
 
     @Test

@@ -1,0 +1,41 @@
+name: Reproducible F-Droid build
+
+# F-Droid rebuilds the app from source and, for reproducible builds, publishes it only if its
+# APK matches ours byte for byte. This builds the unsigned fdroid release twice, from two copies
+# of the source and without caches, and fails if the APKs differ.
+#
+# Two full release builds take a while, so it runs on main, on version tags and by hand, not on
+# every pull request.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: reproducible-fdroid-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  reproducible:
+    name: Build fdroid release twice
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      # Only the Gradle distribution and dependencies come from the cache; both builds run
+      # with --no-build-cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - name: Compare two builds
+        run: sh .github/scripts/check_reproducible_fdroid.sh
