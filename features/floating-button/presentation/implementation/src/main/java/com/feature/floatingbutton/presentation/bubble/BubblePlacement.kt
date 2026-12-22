@@ -42,13 +42,15 @@ internal class BubblePlacement(val width: Int, val height: Int) {
      */
     fun hintAnchor(bubble: BubblePosition, screen: ScreenSize): HintAnchor {
         val centerY = bubble.y + height / 2
-        val onRight = bubble.x + width / 2 >= screen.width / 2
-        return if (onRight) {
+        return if (isOnRight(bubble, screen)) {
             HintAnchor(fromRight = true, x = screen.width - bubble.x, centerY = centerY)
         } else {
             HintAnchor(fromRight = false, x = bubble.x + width, centerY = centerY)
         }
     }
+
+    /** Whether the bubble's centre is on the right half of the screen, the side its panel opens from. */
+    fun isOnRight(bubble: BubblePosition, screen: ScreenSize) = bubble.x + width / 2 >= screen.width / 2
 
     data class HintAnchor(val fromRight: Boolean, val x: Int, val centerY: Int)
 

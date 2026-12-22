@@ -11,6 +11,7 @@ dependencies {
     implementation(projects.features.actions.presentation.api)
     implementation(projects.core.architecture.presentation.api)
     implementation(projects.core.designSystem)
+    implementation(projects.core.logger)
     implementation(projects.core.edition)
     implementation(projects.core.ads.api)
     implementation(projects.core.analytics.api)

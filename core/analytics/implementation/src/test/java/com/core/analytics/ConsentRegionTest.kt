@@ -7,23 +7,30 @@ import org.junit.Test
 class ConsentRegionTest {
     @Test
     fun theEeaTheUkAndSwitzerlandNeedAnOptIn() {
-        listOf("de", "FR", "no", "is", "gb", "ch").forEach { assertTrue(it, ConsentRegion.needsOptIn(listOf(it))) }
+        listOf("de", "FR", "no", "is", "gb", "ch").forEach {
+            assertTrue(it, ConsentRegion.needsOptIn(sim = it, network = it))
+        }
     }
 
     @Test
     fun otherCountriesDont() {
-        listOf("us", "IN", "br", "jp").forEach { assertFalse(it, ConsentRegion.needsOptIn(listOf(it))) }
+        listOf("us", "IN", "br", "jp").forEach { assertFalse(it, ConsentRegion.needsOptIn(sim = it, network = it)) }
     }
 
     @Test
-    fun theSimWinsThenTheNetworkThenTheLocale() {
-        assertFalse(ConsentRegion.needsOptIn(listOf("us", "de", "FR")))
-        assertTrue(ConsentRegion.needsOptIn(listOf("", "de", "US")))
-        assertFalse(ConsentRegion.needsOptIn(listOf(null, " ", "US")))
+    fun roamingInOrOutOfTheEeaNeedsAnOptIn() {
+        assertTrue(ConsentRegion.needsOptIn(sim = "us", network = "de"))
+        assertTrue(ConsentRegion.needsOptIn(sim = "de", network = "us"))
     }
 
     @Test
-    fun anUnknownCountryNeedsAnOptIn() {
-        assertTrue(ConsentRegion.needsOptIn(listOf(null, "", "")))
+    fun oneKnownCountryDecides() {
+        assertFalse(ConsentRegion.needsOptIn(sim = "", network = "us"))
+        assertTrue(ConsentRegion.needsOptIn(sim = null, network = "fr"))
+    }
+
+    @Test
+    fun withNoSimAndNoNetworkItNeedsAnOptIn() {
+        assertTrue(ConsentRegion.needsOptIn(sim = null, network = " "))
     }
 }
