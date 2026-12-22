@@ -32,4 +32,8 @@
     <string name="settings_source_code_summary">Open source · Apache-2.0</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_summary">How PowerButton handles your data</string>
+    <string name="settings_analytics_title">Share usage &amp; crash data</string>
+    <string name="settings_analytics_summary">Never what\'s on your screen</string>
+    <string name="settings_privacy_options_title">Privacy options</string>
+    <string name="settings_privacy_options_summary">Change your choices for ads</string>
 </resources>
