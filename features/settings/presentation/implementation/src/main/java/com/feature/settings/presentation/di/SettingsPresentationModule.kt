@@ -1,5 +1,6 @@
 package com.feature.settings.presentation.di
 
+import com.core.ads.AdsController
 import com.core.architecture.presentation.navigation.EntryProviderInstaller
 import com.feature.settings.presentation.navigation.SettingsKey
 import com.feature.settings.presentation.settings.SettingsRoute
@@ -14,7 +15,7 @@ import dagger.multibindings.IntoSet
 internal object SettingsPresentationModule {
     @Provides
     @IntoSet
-    fun providesSettingsEntries(): EntryProviderInstaller = EntryProviderInstaller {
-        entry<SettingsKey> { SettingsRoute() }
+    fun providesSettingsEntries(adsController: AdsController): EntryProviderInstaller = EntryProviderInstaller {
+        entry<SettingsKey> { SettingsRoute(adsController) }
     }
 }
