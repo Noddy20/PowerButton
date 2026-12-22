@@ -2,4 +2,5 @@
     <string name="floating_button_description">PowerButton actions</string>
     <string name="floating_button_hint">Tap to open · Drag to move</string>
     <string name="floating_panel_close">Close</string>
+    <string name="floating_button_hidden">Floating button hidden. Open PowerButton to bring it back.</string>
 </resources>
