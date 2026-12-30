@@ -68,7 +68,7 @@ One `distribution` dimension, set in the app's `build.gradle.kts`:
 | `instrumented-tests.yml` | manually, from the Actions tab | Runs `connectedDebugAndroidTest` (the app in playFree) on an emulator; you pick the API level. Takes 10–15 minutes. |
 | `codeql.yml` | pushes and pull requests to `main`, weekly, manually | CodeQL security scan of the Kotlin and Java code; results appear under **Security → Code scanning**. In a private repository it needs GitHub Advanced Security, so it only runs there when the `CODEQL_ENABLED` variable is `true`. |
 | `reproducible-fdroid.yml` | pushes to `main`, version tags `v*`, manually | Builds the unsigned fdroid release twice, from two copies of the source and without caches (`.github/scripts/check_reproducible_fdroid.sh`), and fails if the APKs differ. F-Droid publishes reproducible builds only when its rebuild matches ours byte for byte. Run the script locally the same way. |
-| `release.yml` | version tags `v*`, manually | Signed release build, GitHub release and optional Google Play upload; see below. |
+| `release.yml` | version tags `v*`, manually from a tag | Signed bundles of both Play apps, uploaded to Google Play as drafts; see below. |
 | `claude-review.yml` | pull requests opened or marked ready; `@claude` comments | Claude reviews the pull request with inline comments, and answers `@claude` requests. Uses your Claude subscription; skips until it's set up, see below. |
 
 CI also catches anything committed or pushed with `--no-verify`. Actions
@@ -83,70 +83,63 @@ and KSP are grouped so they move together. To check right away, open
 
 ## Release and Google Play
 
-`.github/workflows/release.yml` builds signed AABs and APKs of both Play apps,
-PowerButton (`playFree`, `com.nnk.powerbutton`) and PowerButton Pro
-(`playPaid`, `com.nnk.powerbutton.pro`), attaches them to a GitHub release, and
-can upload each AAB to its own app on Google Play. It runs when you push a
-version tag, or by hand from the Actions tab:
+`.github/workflows/release.yml` builds and uploads both Play apps, PowerButton
+(`playFree`, `com.nnk.powerbutton`) and PowerButton Pro (`playPaid`,
+`com.nnk.powerbutton.pro`), one job per app. Each job runs the unit tests,
+lints and builds the signed bundle, checks the signature, and uploads the
+bundle with its R8 mapping file to Google Play.
+
+To release, raise `versionCode` and `versionName` in
+`product/powerbutton/app/build.gradle.kts`, merge that to `main`, then tag it:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-The tag sets `versionName` (`v1.0.0` becomes `1.0.0`). `versionCode` is the
-workflow run number plus `VERSION_CODE_OFFSET`. Nothing secret is stored in the
-repo: the workflow reads it from GitHub and passes it to Gradle as environment
-variables. Without them, a local `./gradlew assembleRelease` still works and
-produces an unsigned APK.
+The tag must be on `main` and be `v` followed by `versionName`, or the job
+stops before building. A tag push uploads both apps to the **internal** track as
+**drafts**, which you roll out by hand in Play Console. To pick one app, another
+track or a completed release, run the workflow from the Actions tab and choose
+the tag under **Use workflow from**. Nothing secret is stored in the repo.
+Without the signing variables, a local `./gradlew bundlePlayPaidRelease` still
+works and produces an unsigned bundle.
 
-### 1. Signing (required)
+### 1. Signing and Google Play (required)
 
-Create an upload keystore once and keep it safe outside the repo (`*.jks` and
-`*.keystore` are git-ignored):
+Each app has its own upload keystore. Create them once and keep them safe
+outside the repo (`*.jks` and `*.keystore` are git-ignored). They share one
+password, alias and key password:
 
 ```bash
-keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-base64 -i upload.jks | pbcopy   # copies the keystore as base64
+keytool -genkeypair -v -keystore free.keystore -alias upload -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore pro.keystore -alias upload -keyalg RSA -keysize 4096 -validity 10000
+base64 -i free.keystore | pbcopy   # then the same for pro.keystore
 ```
 
-In GitHub, open **Settings → Environments**, create an environment named
-`release`, and add these secrets:
+For Google Play:
 
-| Secret | Value |
-|---|---|
-| `RELEASE_KEYSTORE_BASE64` | the base64 text copied above |
-| `RELEASE_KEYSTORE_PASSWORD` | keystore password |
-| `RELEASE_KEY_ALIAS` | key alias, `upload` above |
-| `RELEASE_KEY_PASSWORD` | key password |
-
-Repository secrets with the same names also work. An environment lets you add
-required reviewers before a release runs. If a secret is missing, the build
-job stops and names it.
-
-### 2. Google Play (optional)
-
-The Play job is skipped until you turn it on.
-
-1. Create both apps in Play Console and upload each one's first AAB by hand. Play
-   doesn't accept API uploads until the app exists. Turn on Play App Signing.
+1. Create both apps in Play Console and upload each one's first bundle by hand.
+   Play doesn't accept API uploads until the app exists. Turn on Play App Signing.
 2. In Google Cloud, create a service account with a JSON key. In Play Console,
    under **Users and permissions**, invite it with release permissions for
    both apps.
-3. Add the JSON key as the `PLAY_SERVICE_ACCOUNT_JSON` secret in the `release`
-   environment.
-4. Add these variables under **Settings → Secrets and variables → Actions →
-   Variables**:
 
-| Variable | Value | Default |
-|---|---|---|
-| `PLAY_PUBLISH_ENABLED` | `true` turns the Play upload on | off |
-| `PLAY_TRACK` | `internal`, `alpha`, `beta` or `production` | `internal` |
-| `PLAY_RELEASE_STATUS` | `completed`, or `draft` while the app is still waiting for its first review | `completed` |
-| `VERSION_CODE_OFFSET` | added to the run number, for example the last `versionCode` you uploaded by hand | `0` |
+In GitHub, open **Settings → Environments**, create an environment named
+`google-play`, and add these secrets:
 
-Starting the workflow by hand also lets you pick the track for that run.
+| Secret | Value |
+|---|---|
+| `KEYSTORE_FREE_BASE64` | PowerButton's keystore, as base64 |
+| `KEYSTORE_PRO_BASE64` | PowerButton Pro's keystore, as base64 |
+| `STORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | key alias, `upload` above |
+| `KEY_PASSWORD` | key password |
+| `PLAY_SERVICE_ACCOUNT_JSON` | the service account's JSON key |
 
-### 3. Firebase and AdMob config (Play builds)
+If one is missing, the job stops and names it. An environment also lets you
+add required reviewers before a release runs.
+
+### 2. Firebase and AdMob config (Play builds)
 
 The Play builds read their Firebase and AdMob values at build time; the repo
 holds none of them. They aren't secret, since they ship inside the APK, but
@@ -155,7 +148,7 @@ Firebase project or serving our ad units.
 
 - **Locally:** copy `play.properties.example` to `play.properties` (git-ignored)
   and fill in the values you need.
-- **CI:** add the same names as secrets in the `release` environment:
+- **CI:** add the same names as secrets in the `google-play` environment:
   `FIREBASE_APP_ID_FREE`, `FIREBASE_APP_ID_PAID`, `FIREBASE_SENDER_ID`,
   `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `ADMOB_APP_ID`,
   `ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID`.
@@ -166,23 +159,25 @@ because it must not ship without the real ad IDs. The fdroid build reads none
 of these values. There is no `google-services.json` and no Google Gradle
 plugin: Firebase is configured from string resources the build generates.
 
-### 4. Crashlytics mapping files (optional)
+### 3. Crashlytics mapping files (optional)
 
 Release builds are shrunk with R8, so crash stack traces need the R8 mapping
 file to be readable. There's no Crashlytics Gradle plugin; the release
-workflow uses the Firebase CLI instead. Before the build it gives each Play app
-a mapping file ID, and after it uploads both mapping files.
+workflow uses the Firebase CLI instead. Before the build it gives the app a
+mapping file ID, and after the Play upload it sends the mapping file to
+Crashlytics.
 
 1. In Google Cloud, create a service account in the Firebase project with the
    **Firebase Crashlytics Admin** role, and create a JSON key.
-2. Add the key as the `FIREBASE_SERVICE_ACCOUNT_JSON` secret in the `release`
-   environment, next to `FIREBASE_APP_ID_FREE` and `FIREBASE_APP_ID_PAID`.
+2. Add the key as the `FIREBASE_SERVICE_ACCOUNT_JSON` secret in the
+   `google-play` environment, next to `FIREBASE_APP_ID_FREE` and
+   `FIREBASE_APP_ID_PAID`.
 
-Without it the release still runs, and the mapping files are kept in the
-workflow's artifact, but Crashlytics shows obfuscated stack traces.
-If the upload itself fails (a Firebase outage, an expired key or a missing
-role), the release still finishes: the step is marked failed with a warning,
-and the mapping files can be uploaded by hand from the artifact.
+Without it the release still runs, but Crashlytics shows obfuscated stack
+traces. If the upload itself fails (a Firebase outage, an expired key or a
+missing role), the release still finishes: the step is marked failed with a
+warning, and the mapping file is kept as the run's `playFree-mapping` or
+`playPaid-mapping` artifact for a manual upload.
 
 ## Claude code review
 
