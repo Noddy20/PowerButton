@@ -18,6 +18,13 @@
     <string name="settings_start_on_boot_title">Start on boot</string>
     <string name="settings_start_on_boot_summary">Show the button after restart</string>
     <string name="settings_section_feedback">Feedback</string>
+    <string name="settings_screenshot_delay_title">Screenshot delay</string>
+    <string name="settings_screenshot_delay_description">Wait before a screenshot from any PowerButton button, so you can open what you want to capture.</string>
+    <string name="settings_screenshot_delay_off">Off</string>
+    <plurals name="settings_screenshot_delay_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
     <string name="settings_haptics_title">Haptic feedback</string>
     <string name="settings_haptics_summary">Vibrate on tap</string>
     <string name="settings_section_reliability">Reliability</string>

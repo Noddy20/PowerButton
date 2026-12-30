@@ -1,6 +1,7 @@
 package com.feature.settings.domain.di
 
 import com.feature.actions.data.haptics.HapticsSettingRepository
+import com.feature.actions.data.screenshot.ScreenshotDelayRepository
 import com.feature.floatingbutton.data.repository.FloatingButtonSettingsRepository
 import com.feature.settings.data.repository.ActionsShownRepository
 import com.feature.settings.domain.usecase.ObserveBubbleSizeUseCase
@@ -9,6 +10,8 @@ import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCaseImpl
+import com.feature.settings.domain.usecase.ObserveScreenshotDelayUseCase
+import com.feature.settings.domain.usecase.ObserveScreenshotDelayUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCaseImpl
 import com.feature.settings.domain.usecase.ObserveStartOnBootUseCase
@@ -19,6 +22,8 @@ import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCaseImpl
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCaseImpl
+import com.feature.settings.domain.usecase.SetScreenshotDelayUseCase
+import com.feature.settings.domain.usecase.SetScreenshotDelayUseCaseImpl
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCaseImpl
 import com.feature.settings.domain.usecase.SetStartOnBootUseCase
@@ -49,6 +54,14 @@ internal object SettingsDomainModule {
     @Provides
     fun providesSetHapticsEnabledUseCase(repository: HapticsSettingRepository): SetHapticsEnabledUseCase =
         SetHapticsEnabledUseCaseImpl(repository)
+
+    @Provides
+    fun providesObserveScreenshotDelayUseCase(repository: ScreenshotDelayRepository): ObserveScreenshotDelayUseCase =
+        ObserveScreenshotDelayUseCaseImpl(repository)
+
+    @Provides
+    fun providesSetScreenshotDelayUseCase(repository: ScreenshotDelayRepository): SetScreenshotDelayUseCase =
+        SetScreenshotDelayUseCaseImpl(repository)
 
     @Provides
     fun providesObserveFloatingButtonEnabledUseCase(

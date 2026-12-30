@@ -5,15 +5,18 @@ import com.core.analytics.FakeAnalyticsConsent
 import com.core.edition.AppEdition
 import com.core.testutils.base.BaseCoroutineUnitTest
 import com.feature.actions.domain.model.Action
+import com.feature.actions.domain.model.ScreenshotDelay
 import com.feature.floatingbutton.data.bubble.BubbleSize
 import com.feature.settings.domain.usecase.FakeObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeObserveHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.FakeObserveScreenshotDelayUseCase
 import com.feature.settings.domain.usecase.FakeObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.FakeObserveStartOnBootUseCase
 import com.feature.settings.domain.usecase.FakeSetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.FakeSetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.FakeSetHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.FakeSetScreenshotDelayUseCase
 import com.feature.settings.domain.usecase.FakeSetShownActionsUseCase
 import com.feature.settings.domain.usecase.FakeSetStartOnBootUseCase
 import kotlinx.coroutines.flow.toList
@@ -31,6 +34,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
     private val hapticsEnabled = FakeObserveHapticsEnabledUseCase()
     private val setHapticsEnabled = FakeSetHapticsEnabledUseCase()
     private val setShownActions = FakeSetShownActionsUseCase()
+    private val screenshotDelay = FakeObserveScreenshotDelayUseCase()
+    private val setScreenshotDelay = FakeSetScreenshotDelayUseCase()
     private val floatingEnabled = FakeObserveFloatingButtonEnabledUseCase()
     private val setFloatingEnabled = FakeSetFloatingButtonEnabledUseCase()
     private val bubbleSize = FakeObserveBubbleSizeUseCase()
@@ -48,6 +53,8 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         observeHapticsEnabled = hapticsEnabled,
         setHapticsEnabled = setHapticsEnabled,
         setShownActions = setShownActions,
+        observeScreenshotDelay = screenshotDelay,
+        setScreenshotDelay = setScreenshotDelay,
         observeFloatingButtonEnabled = floatingEnabled,
         setFloatingButtonEnabled = setFloatingEnabled,
         observeBubbleSize = bubbleSize,
@@ -109,6 +116,37 @@ class SettingsViewModelTest : BaseCoroutineUnitTest() {
         assertEquals(listOf(BubbleSize.LARGE), setBubbleSize.saved)
         assertFalse(viewModel.currentState.isBubbleSizePickerShown)
         assertEquals(BubbleSize.LARGE, viewModel.currentState.bubbleSize)
+    }
+
+    @Test
+    fun pickingAScreenshotDelaySavesItAndClosesThePicker() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        runCurrent()
+        assertEquals(ScreenshotDelay.OFF, viewModel.currentState.screenshotDelay)
+
+        viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayClicked)
+        runCurrent()
+        assertTrue(viewModel.currentState.isScreenshotDelayPickerShown)
+
+        viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayPicked(ScreenshotDelay.FIVE))
+        runCurrent()
+        screenshotDelay.delay.value = ScreenshotDelay.FIVE
+        runCurrent()
+
+        assertEquals(listOf(ScreenshotDelay.FIVE), setScreenshotDelay.saved)
+        assertFalse(viewModel.currentState.isScreenshotDelayPickerShown)
+        assertEquals(ScreenshotDelay.FIVE, viewModel.currentState.screenshotDelay)
+    }
+
+    @Test
+    fun dismissingTheScreenshotDelayPickerSavesNothing() = runTest(mainCoroutineRule.testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayClicked)
+        viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayPickerDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.currentState.isScreenshotDelayPickerShown)
+        assertEquals(emptyList<ScreenshotDelay>(), setScreenshotDelay.saved)
     }
 
     @Test

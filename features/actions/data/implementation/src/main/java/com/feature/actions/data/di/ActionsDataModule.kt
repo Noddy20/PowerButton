@@ -7,6 +7,10 @@ import com.feature.actions.data.globalaction.GlobalActionController
 import com.feature.actions.data.globalaction.GlobalActionControllerImpl
 import com.feature.actions.data.haptics.HapticsSettingRepository
 import com.feature.actions.data.haptics.HapticsSettingRepositoryImpl
+import com.feature.actions.data.screenshot.CountdownNotice
+import com.feature.actions.data.screenshot.ScreenshotDelayRepository
+import com.feature.actions.data.screenshot.ScreenshotDelayRepositoryImpl
+import com.feature.actions.data.screenshot.ToastCountdownNotice
 import com.feature.actions.data.service.AccessibilityServiceHolder
 import com.feature.actions.data.volume.VolumeController
 import com.feature.actions.data.volume.VolumeControllerImpl
@@ -30,6 +34,15 @@ internal object ActionsDataModule {
     @Singleton
     fun providesHapticsSettingRepository(preference: Preference): HapticsSettingRepository =
         HapticsSettingRepositoryImpl(preference)
+
+    @Provides
+    @Singleton
+    fun providesScreenshotDelayRepository(preference: Preference): ScreenshotDelayRepository =
+        ScreenshotDelayRepositoryImpl(preference)
+
+    @Provides
+    @Singleton
+    fun providesCountdownNotice(@ApplicationContext context: Context): CountdownNotice = ToastCountdownNotice(context)
 
     @Provides
     @Singleton

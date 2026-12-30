@@ -71,6 +71,13 @@ internal fun SettingsRoute(
             onDismiss = { viewModel.dispatchEvent(SettingsEvent.BubbleSizePickerDismissed) }
         )
     }
+    if (state.isScreenshotDelayPickerShown) {
+        ScreenshotDelayDialog(
+            selected = state.screenshotDelay,
+            onPick = { viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayPicked(it)) },
+            onDismiss = { viewModel.dispatchEvent(SettingsEvent.ScreenshotDelayPickerDismissed) }
+        )
+    }
     if (state.isBatteryHelpShown) {
         BatteryHelpDialog(
             onOpenSettings = { viewModel.dispatchEvent(SettingsEvent.BatterySettingsClicked) },
@@ -104,6 +111,12 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
                 summary = state.shownActions.map { stringResource(it.labelRes) }.joinToString(),
                 icon = PowerButtonIcons.Lock,
                 onClick = { onEvent(SettingsEvent.ActionsShownClicked) }
+            )
+            NavigationListItem(
+                title = stringResource(R.string.settings_screenshot_delay_title),
+                summary = screenshotDelayLabel(state.screenshotDelay),
+                icon = PowerButtonIcons.Screenshot,
+                onClick = { onEvent(SettingsEvent.ScreenshotDelayClicked) }
             )
 
             if (state.hasShortcuts) {
