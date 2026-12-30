@@ -37,7 +37,6 @@ concurrency: google-play-release
 
 jobs:
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +50,11 @@ jobs:
       VARIANT: ${{ matrix.app == 'PowerButton Pro' && 'playPaid' || 'playFree' }}
     # Pinned to exact commits, because these steps can read the signing keys. Dependabot updates them.
     steps:
+      # Fails rather than skipping, so a run started from a branch isn't mistaken for a release.
+      - name: Check that it runs from a tag
+        run: |
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || { echo "::error::Run this from a v* tag: pick it under \"Use workflow from\""; exit 1; }
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -60,6 +64,17 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
           version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$APP_DIR/build.gradle.kts")
           [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but versionName is $version"; exit 1; }
+          # Play refuses a versionCode it has seen, so catch one that wasn't raised before building.
+          version_code() { sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p'; }
+          code=$(version_code < "$APP_DIR/build.gradle.kts")
+          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            previous_code=$(git show "$previous:$APP_DIR/build.gradle.kts" | version_code)
+            if [ -n "$previous_code" ] && [ "$code" -le "$previous_code" ]; then
+              echo "::error::versionCode is $code, but $previous already had $previous_code: raise it"
+              exit 1
+            fi
+          fi
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -133,7 +148,8 @@ jobs:
       - name: Check that the bundle is signed
         run: |
           mv "$APP_DIR"/build/outputs/bundle/"$VARIANT"Release/*.aab "$RUNNER_TEMP/release.aab"
-          jarsigner -verify "$RUNNER_TEMP/release.aab" | grep -q '^jar verified'
+          # The whole line: "jar verified, with signer errors." must not pass.
+          jarsigner -verify "$RUNNER_TEMP/release.aab" | grep -qx 'jar verified\.'
 
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
