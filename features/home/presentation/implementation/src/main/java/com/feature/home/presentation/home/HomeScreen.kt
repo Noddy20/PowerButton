@@ -113,7 +113,7 @@ internal fun HomeRoute(
         },
         modifier = modifier,
         snackbarHostState = snackbarHostState,
-        banner = { adsController.Banner(Modifier) }
+        banner = { bannerModifier -> adsController.Banner(bannerModifier) }
     )
     if (state.isServiceOffSheetShown) {
         ServiceOffSheet(
@@ -130,8 +130,9 @@ internal fun HomeRoute(
 }
 
 /**
- * Home: the title, a hint and the action tiles in two columns. [banner] is the ad slot under the
- * title, kept away from the tiles; it's empty in the builds without ads.
+ * Home: the title, a hint and the action tiles in two columns. [banner] is the ad slot below the
+ * tiles and above the Pro card, given a modifier that keeps it clear of the tiles so a tap meant
+ * for one doesn't land on the ad; it's empty in the builds without ads.
  */
 @Composable
 internal fun HomeScreen(
@@ -139,7 +140,7 @@ internal fun HomeScreen(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    banner: @Composable () -> Unit = {}
+    banner: @Composable (Modifier) -> Unit = {}
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
@@ -167,7 +168,6 @@ internal fun HomeScreen(
                     )
                 }
             }
-            banner()
             Text(
                 text = stringResource(R.string.home_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -180,6 +180,7 @@ internal fun HomeScreen(
             if (state.hasShortcuts) {
                 ShortcutsSection(isFloatingButtonOn = state.isFloatingButtonOn, onEvent = onEvent)
             }
+            banner(Modifier.padding(top = Spacing.md))
             if (state.proStoreUri != null) {
                 ProUpsellCard(onGetProClick = { onEvent(HomeEvent.GetProClicked) })
             }
