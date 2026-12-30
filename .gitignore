@@ -24,3 +24,6 @@ com_google_firebase_crashlytics_mappingfileid.xml
 *.jks
 *.keystore
 play-service-account*.json
+
+# Local release checklist
+/TODO.md
