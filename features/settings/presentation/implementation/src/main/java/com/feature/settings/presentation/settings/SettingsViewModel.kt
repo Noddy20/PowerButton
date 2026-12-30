@@ -9,11 +9,13 @@ import com.core.edition.AppEdition
 import com.feature.settings.domain.usecase.ObserveBubbleSizeUseCase
 import com.feature.settings.domain.usecase.ObserveFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.ObserveHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.ObserveScreenshotDelayUseCase
 import com.feature.settings.domain.usecase.ObserveShownActionsUseCase
 import com.feature.settings.domain.usecase.ObserveStartOnBootUseCase
 import com.feature.settings.domain.usecase.SetBubbleSizeUseCase
 import com.feature.settings.domain.usecase.SetFloatingButtonEnabledUseCase
 import com.feature.settings.domain.usecase.SetHapticsEnabledUseCase
+import com.feature.settings.domain.usecase.SetScreenshotDelayUseCase
 import com.feature.settings.domain.usecase.SetShownActionsUseCase
 import com.feature.settings.domain.usecase.SetStartOnBootUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,6 +29,8 @@ internal class SettingsViewModel @Inject constructor(
     observeHapticsEnabled: ObserveHapticsEnabledUseCase,
     private val setHapticsEnabled: SetHapticsEnabledUseCase,
     private val setShownActions: SetShownActionsUseCase,
+    observeScreenshotDelay: ObserveScreenshotDelayUseCase,
+    private val setScreenshotDelay: SetScreenshotDelayUseCase,
     observeFloatingButtonEnabled: ObserveFloatingButtonEnabledUseCase,
     private val setFloatingButtonEnabled: SetFloatingButtonEnabledUseCase,
     observeBubbleSize: ObserveBubbleSizeUseCase,
@@ -52,6 +56,9 @@ internal class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             observeHapticsEnabled().collect { enabled -> setState { copy(isHapticsEnabled = enabled) } }
+        }
+        viewModelScope.launch {
+            observeScreenshotDelay().collect { delay -> setState { copy(screenshotDelay = delay) } }
         }
         viewModelScope.launch {
             observeFloatingButtonEnabled().collect { on -> setState { copy(isFloatingButtonOn = on) } }
@@ -132,6 +139,15 @@ internal class SettingsViewModel @Inject constructor(
             }
 
             SettingsEvent.BubbleSizePickerDismissed -> setState { copy(isBubbleSizePickerShown = false) }
+
+            SettingsEvent.ScreenshotDelayClicked -> setState { copy(isScreenshotDelayPickerShown = true) }
+
+            is SettingsEvent.ScreenshotDelayPicked -> {
+                setState { copy(isScreenshotDelayPickerShown = false) }
+                viewModelScope.launch { setScreenshotDelay(event.delay) }
+            }
+
+            SettingsEvent.ScreenshotDelayPickerDismissed -> setState { copy(isScreenshotDelayPickerShown = false) }
 
             is SettingsEvent.StartOnBootToggled -> viewModelScope.launch { setStartOnBoot(event.isOn) }
         }

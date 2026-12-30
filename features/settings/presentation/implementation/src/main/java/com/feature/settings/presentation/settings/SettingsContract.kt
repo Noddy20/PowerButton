@@ -4,6 +4,7 @@ import com.core.architecture.presentation.effect.Effect
 import com.core.architecture.presentation.event.Event
 import com.core.architecture.presentation.model.ViewStateModel
 import com.feature.actions.domain.model.Action
+import com.feature.actions.domain.model.ScreenshotDelay
 import com.feature.floatingbutton.data.bubble.BubbleSize
 
 /**
@@ -16,6 +17,8 @@ import com.feature.floatingbutton.data.bubble.BubbleSize
  * @property isBubbleSizePickerShown whether the size picker is open.
  * @property isStartOnBootOn whether the floating button comes back after a restart. On by default.
  * @property isHapticsEnabled whether taps vibrate.
+ * @property screenshotDelay how long a screenshot waits after its button is tapped.
+ * @property isScreenshotDelayPickerShown whether the screenshot delay picker is open.
  * @property actionsPickerSelection the ticked actions while the "Actions shown" picker is open, or
  * null when it's closed.
  * @property isBatteryHelpShown whether the battery optimisation help dialog is open.
@@ -33,6 +36,8 @@ internal data class SettingsState(
     val isBubbleSizePickerShown: Boolean = false,
     val isStartOnBootOn: Boolean = true,
     val isHapticsEnabled: Boolean = true,
+    val screenshotDelay: ScreenshotDelay = ScreenshotDelay.OFF,
+    val isScreenshotDelayPickerShown: Boolean = false,
     val actionsPickerSelection: Set<Action>? = null,
     val isBatteryHelpShown: Boolean = false,
     val isPrivacyOptionsShown: Boolean = false,
@@ -62,6 +67,12 @@ internal sealed interface SettingsEvent : Event {
     data class StartOnBootToggled(val isOn: Boolean) : SettingsEvent
 
     data class HapticsToggled(val isOn: Boolean) : SettingsEvent
+
+    data object ScreenshotDelayClicked : SettingsEvent
+
+    data class ScreenshotDelayPicked(val delay: ScreenshotDelay) : SettingsEvent
+
+    data object ScreenshotDelayPickerDismissed : SettingsEvent
 
     data object BatteryFixClicked : SettingsEvent
 

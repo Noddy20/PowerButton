@@ -3,6 +3,8 @@ package com.feature.actions.domain.di
 import com.core.multithreading.coroutines.DispatchersProvider
 import com.feature.actions.data.globalaction.GlobalActionController
 import com.feature.actions.data.haptics.HapticsSettingRepository
+import com.feature.actions.data.screenshot.CountdownNotice
+import com.feature.actions.data.screenshot.ScreenshotDelayRepository
 import com.feature.actions.data.volume.VolumeController
 import com.feature.actions.domain.haptics.HapticFeedback
 import com.feature.actions.domain.haptics.HapticFeedbackImpl
@@ -36,8 +38,18 @@ internal object ActionsDomainModule {
     fun providesRunActionUseCase(
         volumeController: VolumeController,
         globalActionController: GlobalActionController,
+        screenshotDelay: ScreenshotDelayRepository,
+        countdownNotice: CountdownNotice,
         dispatchersProvider: DispatchersProvider
-    ): RunActionUseCase = RunActionUseCaseImpl(volumeController, globalActionController, dispatchersProvider)
+    ): RunActionUseCase = RunActionUseCaseImpl(
+        volumeController = volumeController,
+        globalActionController = globalActionController,
+        screenshotDelay = screenshotDelay,
+        countdownNotice = countdownNotice,
+        // The process lives as long as the Accessibility service is connected, which a screenshot needs.
+        countdownScope = CoroutineScope(SupervisorJob() + dispatchersProvider.main),
+        dispatchersProvider = dispatchersProvider
+    )
 
     @Provides
     @Singleton
