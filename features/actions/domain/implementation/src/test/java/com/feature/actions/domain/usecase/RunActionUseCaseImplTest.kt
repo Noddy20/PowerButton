@@ -145,4 +145,28 @@ class RunActionUseCaseImplTest : BaseCoroutineUnitTest() {
         assertEquals(listOf(GlobalAction.LOCK_SCREEN), globalActions.calls)
         assertEquals(emptyList<String>(), notice.calls)
     }
+
+    @Test
+    fun aSecondTapDuringTheCountdownTakesNoSecondScreenshot() = runTest(mainCoroutineRule.testDispatcher) {
+        screenshotDelay.delaySeconds.value = 5
+        val runAction = useCase()
+        val first = async { runAction(Action.SCREENSHOT) }
+        advanceTimeBy(2_000)
+        val second = async { runAction(Action.SCREENSHOT) }
+
+        advanceTimeBy(3_000)
+        runCurrent()
+
+        assertEquals(ActionResult.Done, first.await())
+        assertEquals(ActionResult.Done, second.await())
+        assertEquals(listOf(GlobalAction.TAKE_SCREENSHOT), globalActions.calls)
+        assertEquals(listOf("show 5", "dismiss"), notice.calls)
+
+        // Once it's taken, the next tap counts down again.
+        val third = async { runAction(Action.SCREENSHOT) }
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ActionResult.Done, third.await())
+        assertEquals(2, globalActions.calls.size)
+    }
 }
