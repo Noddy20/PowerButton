@@ -8,8 +8,6 @@ set -eu
 
 work="${1:-${RUNNER_TEMP:-/tmp}/reproducible-fdroid}"
 apk_path=product/powerbutton/app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
-# Same version in both builds; the values don't matter, only that they match.
-export VERSION_CODE=1 VERSION_NAME=reproducible-check
 unset RELEASE_KEYSTORE_PATH || true
 
 rm -rf "$work"

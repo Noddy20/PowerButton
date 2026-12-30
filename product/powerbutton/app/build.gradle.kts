@@ -9,9 +9,8 @@ plugins {
     alias(libs.plugins.convention.android.screenshot)
 }
 
-// Release signing and versioning come from environment variables, which
-// .github/workflows/release.yml sets from the repository's secrets. Without
-// RELEASE_KEYSTORE_PATH the release build is left unsigned.
+// Release signing comes from environment variables, which .github/workflows/release.yml sets
+// from the repository's secrets. Without RELEASE_KEYSTORE_PATH the release build is left unsigned.
 fun env(name: String): String? = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
 
 fun requireEnv(name: String): String = env(name) ?: error("$name must be set when RELEASE_KEYSTORE_PATH is set")
@@ -40,8 +39,9 @@ android {
 
     defaultConfig {
         applicationId = "com.nnk.powerbutton"
-        versionCode = env("VERSION_CODE")?.toInt() ?: 1
-        versionName = env("VERSION_NAME") ?: "1.0"
+        // Raised by hand for each release; the release workflow checks that its tag is v + versionName.
+        versionCode = 1
+        versionName = "1.0.0"
         // Overridden per variant below; this default also covers the unit test manifests.
         manifestPlaceholders["admobAppId"] = testAdmobAppId
     }
