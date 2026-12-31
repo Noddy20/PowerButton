@@ -4,7 +4,7 @@ name: Google Play release
 # match versionName in product/powerbutton/app/build.gradle.kts. To choose the app or track, run it by hand and
 # pick the tag under "Use workflow from".
 #
-# Secrets, in the google-play environment (README, "Releasing"):
+# Secrets, in the google-play environment (docs/DEVELOPMENT.md, "Release and Google Play"):
 #   KEYSTORE_FREE_BASE64, KEYSTORE_PRO_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD   upload keys
 #   PLAY_SERVICE_ACCOUNT_JSON                                                            Play Console access
 #   ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID                                 PowerButton only
@@ -133,7 +133,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          # Firebase and AdMob config (README, "Firebase and AdMob config"). A PowerButton release
+          # Firebase and AdMob config (docs/DEVELOPMENT.md, "Firebase and AdMob config"). A PowerButton release
           # stops with a message naming them if the ADMOB_ ones are missing.
           FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
           FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
