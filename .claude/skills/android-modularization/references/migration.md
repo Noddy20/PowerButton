@@ -50,7 +50,7 @@ Do the feature with the fewest inbound references first. Its api modules can't d
 
 - Delete empty packages from the app. The app should hold only the Application class, the host activity, the navigation host and the theme wiring.
 - Delete `buildSrc/` and any old `module-type-check.gradle.kts`.
-- Run the checker and the full build, and update the project README's module section.
+- Run the checker and the full build, and update the module section of the project's docs (the README, or a separate file such as `docs/DEVELOPMENT.md`).
 
 ## Common traps
 
