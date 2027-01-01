@@ -146,18 +146,33 @@ holds none of them. They aren't secret, since they ship inside the APK, but
 keeping them out stops forks and local builds from sending events to our
 Firebase project or serving our ad units.
 
-- **Locally:** copy `play.properties.example` to `play.properties` (git-ignored)
-  and fill in the values you need.
-- **CI:** add the same names as secrets in the `google-play` environment:
-  `FIREBASE_APP_ID_FREE`, `FIREBASE_APP_ID_PAID`, `FIREBASE_SENDER_ID`,
-  `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `ADMOB_APP_ID`,
-  `ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID`.
+**Firebase:** create one Firebase project with both Android apps,
+`com.nnk.powerbutton` and `com.nnk.powerbutton.pro`, and download its
+`google-services.json`. One file covers both apps.
 
-Without them every variant still builds: Firebase stays off, and debug builds
-always use Google's test ad IDs. Only packaging a playFree release stops,
-because it must not ship without the real ad IDs. The fdroid build reads none
-of these values. There is no `google-services.json` and no Google Gradle
-plugin: Firebase is configured from string resources the build generates.
+- **Locally:** put it in `product/powerbutton/app/google-services.json`
+  (git-ignored).
+- **CI:** add the file's contents as the `GOOGLE_SERVICES_JSON` secret in the
+  `google-play` environment:
+  `gh secret set GOOGLE_SERVICES_JSON --env google-play < product/powerbutton/app/google-services.json`
+
+There's no Google Services Gradle plugin. The build reads the file itself and
+generates the four string resources Firebase reads at startup (`google_app_id`,
+`gcm_defaultSenderId`, `google_api_key` and `project_id`), using the entry for
+each flavour's package. It fails with a message if the file has no entry for
+one of them.
+
+**AdMob:**
+
+- **Locally:** copy `play.properties.example` to `play.properties`
+  (git-ignored) and fill in the three IDs.
+- **CI:** add `ADMOB_APP_ID`, `ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID` as
+  secrets in the `google-play` environment.
+
+Without any of this every variant still builds: Firebase stays off, and debug
+builds always use Google's test ad IDs. Only packaging a playFree release
+stops, because it must not ship without the real ad IDs. The fdroid build reads
+none of these values.
 
 ### 3. Crashlytics mapping files (optional)
 
@@ -170,8 +185,8 @@ Crashlytics.
 1. In Google Cloud, create a service account in the Firebase project with the
    **Firebase Crashlytics Admin** role, and create a JSON key.
 2. Add the key as the `FIREBASE_SERVICE_ACCOUNT_JSON` secret in the
-   `google-play` environment, next to `FIREBASE_APP_ID_FREE` and
-   `FIREBASE_APP_ID_PAID`.
+   `google-play` environment. The upload also needs `GOOGLE_SERVICES_JSON`,
+   which gives it each app's Firebase app ID.
 
 Without it the release still runs, but Crashlytics shows obfuscated stack
 traces. If the upload itself fails (a Firebase outage, an expired key or a

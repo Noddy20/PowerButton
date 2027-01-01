@@ -8,9 +8,8 @@ name: Google Play release
 #   KEYSTORE_FREE_BASE64, KEYSTORE_PRO_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD   upload keys
 #   PLAY_SERVICE_ACCOUNT_JSON                                                            Play Console access
 #   ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID                                 PowerButton only
-#   FIREBASE_APP_ID_FREE, FIREBASE_APP_ID_PAID, FIREBASE_SENDER_ID, FIREBASE_API_KEY,
-#   FIREBASE_PROJECT_ID                                     optional: without them analytics and crash reports are off
-#   FIREBASE_SERVICE_ACCOUNT_JSON                           optional: uploads the mapping file to Crashlytics
+#   GOOGLE_SERVICES_JSON                   optional: google-services.json; without it analytics and crash reports are off
+#   FIREBASE_SERVICE_ACCOUNT_JSON          optional: uploads the mapping file to Crashlytics
 on:
   push:
     tags: ['v*']
@@ -48,6 +47,7 @@ jobs:
     env:
       APP_DIR: product/powerbutton/app
       VARIANT: ${{ matrix.app == 'PowerButton Pro' && 'playPaid' || 'playFree' }}
+      PACKAGE: ${{ matrix.app == 'PowerButton Pro' && 'com.nnk.powerbutton.pro' || 'com.nnk.powerbutton' }}
     # Pinned to exact commits, because these steps can read the signing keys. Dependabot updates them.
     steps:
       # Fails rather than skipping, so a run started from a branch isn't mistaken for a release.
@@ -105,20 +105,33 @@ jobs:
           printf '%s' "${!keystore}" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
 
+      # The build reads the Firebase values from this file (there's no Google Services plugin).
+      - name: Add the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::The secret GOOGLE_SERVICES_JSON is missing: this build has no analytics or crash reports."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > "$APP_DIR/google-services.json"
+          app_id=$(jq -r --arg pkg "$PACKAGE" \
+            '.client[] | select(.client_info.android_client_info.package_name == $pkg) | .client_info.mobilesdk_app_id' \
+            "$APP_DIR/google-services.json")
+          [ -n "$app_id" ] || { echo "::error::google-services.json has no Android app for $PACKAGE"; exit 1; }
+          echo "FIREBASE_APP_ID=$app_id" >> "$GITHUB_ENV"
+
       # Crashlytics runs without its Gradle plugin, so the Firebase CLI gives the build a mapping
       # file ID to package, and uploads the mapping file once the bundle is on Play.
       - name: Check the Crashlytics secrets
         id: crashlytics
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
-          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
         run: |
-          app_id=$([ "$VARIANT" = playPaid ] && echo "$FIREBASE_APP_ID_PAID" || echo "$FIREBASE_APP_ID_FREE")
-          if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -n "$app_id" ]; then
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -n "$FIREBASE_APP_ID" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::FIREBASE_SERVICE_ACCOUNT_JSON or the app's FIREBASE_APP_ID_ secret is missing: crash stack traces will stay obfuscated."
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_SERVICES_JSON is missing: crash stack traces will stay obfuscated."
           fi
 
       - name: Generate the Crashlytics mapping file ID
@@ -133,13 +146,8 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          # Firebase and AdMob config (docs/DEVELOPMENT.md, "Firebase and AdMob config"). A PowerButton release
-          # stops with a message naming them if the ADMOB_ ones are missing.
-          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
-          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
-          FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          # AdMob config (docs/DEVELOPMENT.md, "Firebase and AdMob config"). A PowerButton release
+          # stops with a message naming them if they're missing.
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
           ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
@@ -155,7 +163,7 @@ jobs:
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ${{ matrix.app == 'PowerButton Pro' && 'com.nnk.powerbutton.pro' || 'com.nnk.powerbutton' }}
+          packageName: ${{ env.PACKAGE }}
           releaseFiles: ${{ runner.temp }}/release.aab
           mappingFile: ${{ env.APP_DIR }}/build/outputs/mapping/${{ env.VARIANT }}Release/mapping.txt
           tracks: ${{ inputs.track || 'internal' }}
@@ -169,13 +177,10 @@ jobs:
         continue-on-error: true
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          FIREBASE_APP_ID_FREE: ${{ secrets.FIREBASE_APP_ID_FREE }}
-          FIREBASE_APP_ID_PAID: ${{ secrets.FIREBASE_APP_ID_PAID }}
         run: |
-          app_id=$([ "$VARIANT" = playPaid ] && echo "$FIREBASE_APP_ID_PAID" || echo "$FIREBASE_APP_ID_FREE")
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          firebase crashlytics:mappingfile:upload --app="$app_id" \
+          firebase crashlytics:mappingfile:upload --app="$FIREBASE_APP_ID" \
             --resource-file="$APP_DIR/src/$VARIANT/res/values/com_google_firebase_crashlytics_mappingfileid.xml" \
             "$APP_DIR/build/outputs/mapping/${VARIANT}Release/mapping.txt" || {
             echo "::warning::The mapping file didn't reach Crashlytics; upload it from the $VARIANT-mapping artifact by hand."
@@ -192,4 +197,4 @@ jobs:
 
       - name: Delete the signing key
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.keystore" "$RUNNER_TEMP/firebase.json"
+        run: rm -f "$RUNNER_TEMP/upload.keystore" "$RUNNER_TEMP/firebase.json" "$APP_DIR/google-services.json"

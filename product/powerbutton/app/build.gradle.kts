@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -17,16 +18,41 @@ fun requireEnv(name: String): String = env(name) ?: error("$name must be set whe
 
 val releaseKeystorePath = env("RELEASE_KEYSTORE_PATH")
 
-// Firebase and AdMob values for the Play builds. They aren't secret (they ship in the APK), but
-// they stay out of this public repo so forks and local builds can't use our Firebase project or
-// ad units. CI passes them as environment variables; locally they come from the git-ignored
-// play.properties (see play.properties.example). Missing values leave Firebase uninitialised.
+// Firebase and AdMob config for the Play builds. It isn't secret (it ships in the APK), but it stays
+// out of this public repo so forks and local builds can't use our Firebase project or ad units.
+//
+// Firebase: google-services.json from the Firebase console, in this module's folder (git-ignored;
+// the release workflow writes it from a secret). There's no Google Services plugin: the four values
+// Firebase reads at startup are taken from the file below. Without it Firebase stays uninitialised.
+//
+// AdMob: environment variables on CI, or the git-ignored play.properties (see play.properties.example).
 val playProperties = Properties().apply {
     val file = rootProject.file("play.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
 fun playConfig(name: String): String? = env(name) ?: playProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+
+/** The Firebase values one app needs, from the client entry for [packageName] in google-services.json. */
+data class FirebaseConfig(val appId: String, val senderId: String, val apiKey: String, val projectId: String)
+
+val googleServicesJson: Map<*, *>? = providers.fileContents(layout.projectDirectory.file("google-services.json"))
+    .asText.orNull?.let { JsonSlurper().parseText(it) as Map<*, *> }
+
+fun firebaseConfig(packageName: String): FirebaseConfig? {
+    val json = googleServicesJson ?: return null
+    val project = json["project_info"] as Map<*, *>
+    val client = (json["client"] as List<*>).map { it as Map<*, *> }.firstOrNull { client ->
+        val info = client["client_info"] as Map<*, *>
+        (info["android_client_info"] as Map<*, *>)["package_name"] == packageName
+    } ?: throw GradleException("google-services.json has no Android app for $packageName; add it in Firebase.")
+    return FirebaseConfig(
+        appId = (client["client_info"] as Map<*, *>)["mobilesdk_app_id"] as String,
+        senderId = project["project_number"] as String,
+        apiKey = ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"] as String,
+        projectId = project["project_id"] as String
+    )
+}
 
 // Google's published test IDs. Debug builds always use them, whatever is configured (AdMob policy).
 val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
@@ -114,11 +140,11 @@ androidComponents {
             )
         }
 
-        val firebaseAppId = playConfig(if (flavor == "playFree") "FIREBASE_APP_ID_FREE" else "FIREBASE_APP_ID_PAID")
-        putString("google_app_id", firebaseAppId.orEmpty())
-        putString("gcm_defaultSenderId", playConfig("FIREBASE_SENDER_ID").orEmpty())
-        putString("google_api_key", playConfig("FIREBASE_API_KEY").orEmpty())
-        putString("project_id", playConfig("FIREBASE_PROJECT_ID").orEmpty())
+        val firebase = firebaseConfig(variant.applicationId.get())
+        putString("google_app_id", firebase?.appId.orEmpty())
+        putString("gcm_defaultSenderId", firebase?.senderId.orEmpty())
+        putString("google_api_key", firebase?.apiKey.orEmpty())
+        putString("project_id", firebase?.projectId.orEmpty())
 
         if (flavor != "playFree") return@onVariants
         val isDebug = variant.buildType == "debug"
