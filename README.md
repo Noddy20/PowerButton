@@ -46,8 +46,9 @@ Needs JDK 25 (the Gradle daemon's JVM) and Android SDK 37.2.
 | `playFree` | PowerButton on Google Play, with ads | `./gradlew assemblePlayFreeDebug` |
 | `playPaid` | PowerButton Pro on Google Play | `./gradlew assemblePlayPaidDebug` |
 
-The Google Play flavours read their Firebase and AdMob config from `play.properties`
-(copy `play.properties.example`). Without it they still build, with Firebase off and
+The Google Play flavours read their Firebase config from
+`product/powerbutton/app/google-services.json` and their AdMob IDs from `play.properties`
+(copy `play.properties.example`). Without them they still build, with Firebase off and
 Google's test ads.
 
 Tests: `./gradlew test`, and `./gradlew connectedPlayFreeDebugAndroidTest` with a device attached.
